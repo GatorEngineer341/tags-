@@ -22,6 +22,24 @@ The owner's details are packed into the link itself, after the `#`:
 - Nothing is stored anywhere, so each tag carries its own details, and you can make tags for other people from the same app.
 - To change the details later, print a new tag or rewrite the NFC sticker. To be able to change them without that, choose **My own link** instead, and host the downloaded `finder-page.html` wherever you like.
 
+## People and their pages
+**Saved people.** The **Person** picker at the top of the Owner section keeps a list of people. Each one has their own details, tag text and link type, saved in your browser as you type. Use **New** to add someone and **Delete** to remove them. Tag design and strap settings are shared. The list lives only in that browser on that device.
+
+**Three kinds of link** (Link section):
+| Link type | Where the details live | Changing details later | QR code |
+|---|---|---|---|
+| **Details in the link** | Inside the tag's link. Nothing on your site. | Reprint the tag or rewrite its NFC sticker | Larger (about 33×33) |
+| **Page on my site** | A page file on your site: `…/tags-/p/<name>` | Upload a new page file; the printed tag keeps working | Bolder (about 29×29) |
+| **My own link** | Any page you host | Your choice | Depends on the link |
+
+**Publishing a person's page:**
+1. Choose **Page on my site** and set a short **page name** (for example `alex`). Keep the name once the tag is printed.
+2. Click **Download alex.html**, then **Upload it on GitHub**, drag the file in, and click **Commit changes**. It goes into the repo's `p` folder and is live in about a minute.
+3. On the live site, the app shows whether each page is uploaded and whether it matches the details you've entered.
+4. To update someone later, change their details and upload the new file the same way. It replaces the old one.
+
+These pages are public to anyone who has the address, and they tell search engines not to list them. To take one down, delete its file from the `p` folder on GitHub.
+
 ## Face-down printing (crispest QR)
 Choose **Face down** under Print orientation. The tag prints with its front on the build plate, so the QR code and lettering come out dead flat, with the sharp edges of a first layer.
 - The exported file is already turned front-down. It's the same tag rotated, not mirrored, so it reads correctly once you turn the print over.

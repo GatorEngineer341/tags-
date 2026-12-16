@@ -53,6 +53,8 @@ button.sign{background:var(--sign);color:var(--signink);border-color:var(--signi
 .qrbox{display:flex;gap:14px;align-items:center;margin-top:12px}
 .qrbox canvas{background:#fff;border-radius:8px;flex:none;image-rendering:pixelated}
 .qrbox{flex-wrap:wrap}
+select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.people{display:flex;gap:8px;flex-wrap:wrap}.people select{flex:1 1 160px}
 a.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);color:var(--ink);font-weight:700;font-size:15px;text-decoration:none}
 .hint a{color:var(--ink);font-weight:600;text-underline-offset:2px}
 .msg{font-size:14px;margin:6px 0 0}.msg.warn{color:var(--warn);font-weight:600}.msg.ok{color:var(--ok);font-weight:600}
@@ -83,6 +85,13 @@ a.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;
 <form id="f" autocomplete="off">
   <section>
     <h2>Owner</h2>
+    <label for="person">Person</label>
+    <div class="people">
+      <select id="person" aria-label="Person"></select>
+      <button type="button" id="newPerson">New</button>
+      <button type="button" id="delPerson">Delete</button>
+    </div>
+    <p class="hint">Each person keeps their own details, tag text and link, saved in this browser as you type. Tag design and strap settings are shared.</p>
     <p class="sample" id="sampleNote">Filled with sample details. Replace them with the owner's.</p>
     <label for="name">Name on the finder page</label>
     <input type="text" id="name" value="Sam Rivera">
@@ -98,19 +107,31 @@ a.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;
     <input type="text" id="fallback" value="" placeholder="Hand it to the airline's baggage desk.">
     <label for="bag">Which bag (optional)</label>
     <input type="text" id="bag" value="" placeholder="Blue carry-on">
-    <p class="hint">Shown on the page and in the finder's message. No home address: it tells strangers your house may be empty. Everything here travels inside the link, so the notes make the QR code denser: leave them out for the boldest code.</p>
+    <p class="hint">Shown on the page and in the finder's message. No home address: it tells strangers your house may be empty. With a link that carries the details, the notes make the QR code denser: leave them out for the boldest code.</p>
   </section>
 
   <section>
     <h2>Link</h2>
     <div class="seg" role="radiogroup" aria-label="Link type">
-      <label><input type="radio" name="mode" value="builtin" checked><span>Built-in finder page</span></label>
+      <label><input type="radio" name="mode" value="builtin" checked><span>Details in the link</span></label>
+      <label><input type="radio" name="mode" value="page"><span>Page on my site</span></label>
       <label><input type="radio" name="mode" value="own"><span>My own link</span></label>
     </div>
-    <div id="builtinBox">
+    <p class="hint" id="modeHint"></p>
+    <div id="siteBox">
       <label for="base">This app's web address</label>
-      <input type="url" id="base" placeholder="https://yourname.github.io/luggage-tags/">
-      <p class="hint">The details travel inside the link, so nothing is stored on a server. Needs this app hosted on a public site such as GitHub Pages. The finder page there uses your site's colour theme, set in theme.js; a downloaded finder page uses the theme picked above.</p>
+      <input type="url" id="base" placeholder="https://yourname.github.io/tags-/">
+    </div>
+    <div id="pageBox" hidden>
+      <label for="pageName">Page name</label>
+      <input type="text" id="pageName" autocapitalize="none" spellcheck="false">
+      <p class="hint">Short and lowercase: letters, numbers and dashes. It's part of the tag's link, so keep it once the tag is printed.</p>
+      <p class="msg" id="pageStatus"></p>
+      <div class="btns">
+        <button type="button" id="pageFile" class="main">Download page file</button>
+        <a class="btnlink" id="pageUpload" href="#" target="_blank" rel="noopener">Upload it on GitHub</a>
+      </div>
+      <p class="hint" id="pageHow"></p>
     </div>
     <div id="ownBox" hidden>
       <label for="own">Your link</label>

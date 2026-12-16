@@ -2,15 +2,34 @@
 const $ = id => document.getElementById(id);
 const form = $('f');
 const KEY = 'luggage-tag-maker.v1';
-const TEXT_IDS = ['name','phone','wa','email','reward','fallback','bag','base','own','top','bottom','tagName','qrSize','cTag','cInk','strapL','strapW','cStrap','cableHole','otherW'];
+// Shared settings (tag design, strap, site) and per-person settings (details, tag text, link).
+const TEXT_IDS = ['base','top','bottom','qrSize','cTag','cInk','strapL','strapW','cStrap','cableHole','otherW'];
 const CHECK_IDS = ['pocket'];
-const RADIOS = ['mode','textStyle','qrStyle','printer','nozzle','orient','strapType','strapSource'];
+const RADIOS = ['textStyle','qrStyle','printer','nozzle','orient','strapType','strapSource'];
+const PERSON_IDS = ['name','phone','wa','email','reward','fallback','bag','tagName','own','pageName'];
 const radio = n => form.querySelector(`input[name=${n}]:checked`).value;
+
+// ---------- people ----------
+let people = [], current = null;
+const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function readPerson() { const p = { id: current, mode: radio('mode') }; PERSON_IDS.forEach(k => p[k] = $(k).value); return p; }
+function writePerson(p) {
+  PERSON_IDS.forEach(k => $(k).value = p[k] == null ? '' : p[k]);
+  const r = form.querySelector(`input[name=mode][value="${p.mode || 'builtin'}"]`); if (r) r.checked = true;
+}
+function storeCurrent() { const i = people.findIndex(p => p.id === current); if (i >= 0) people[i] = readPerson(); }
+const personLabel = p => (p.name || '').trim() || 'Unnamed person';
+function renderPeople() {
+  const sel = $('person'); sel.replaceChildren();
+  for (const p of people) { const o = document.createElement('option'); o.value = p.id; o.textContent = personLabel(p); sel.append(o); }
+  sel.value = current;
+}
 
 // ---------- remembered inputs ----------
 let theme = TAG_THEME_DEFAULT;
 function save() {
-  const s = { theme };
+  storeCurrent();
+  const s = { theme, people, current };
   TEXT_IDS.forEach(id => s[id] = $(id).value);
   CHECK_IDS.forEach(id => s[id] = $(id).checked);
   RADIOS.forEach(n => s[n] = radio(n));
@@ -24,9 +43,19 @@ function load() {
   TEXT_IDS.forEach(id => { if (s[id] != null) $(id).value = s[id]; });
   CHECK_IDS.forEach(id => { if (s[id] != null) $(id).checked = s[id]; });
   RADIOS.forEach(n => { const r = form.querySelector(`input[name=${n}][value="${s[n]}"]`); if (r) r.checked = true; });
+  if (Array.isArray(s.people) && s.people.length) {
+    people = s.people; current = people.some(p => p.id === s.current) ? s.current : people[0].id;
+    writePerson(people.find(p => p.id === current));
+  } else {
+    // saved before people existed: the details were stored at the top level
+    PERSON_IDS.forEach(k => { if (s[k] != null) $(k).value = s[k]; });
+    const r = form.querySelector(`input[name=mode][value="${s.mode}"]`); if (r) r.checked = true;
+  }
   return true;
 }
 const hadSaved = load();
+if (!people.length) { current = newId(); people = [readPerson()]; }
+renderPeople();
 if (hadSaved) $('sampleNote').hidden = true;
 
 // ---------- colour theme ----------
@@ -72,7 +101,21 @@ const STRAPS = {
     how: "Fit: thread the arrow end through the tag's slot and round the handle, then squeeze it through the window in the strap's head." },
 };
 const hashOf = c => TagLink.encode(c);   // compact, QR-friendly form (see link.js)
+// Page name for "Page on my site": the tag links to <site>/p/<name>, served from p/<name>.html.
+const autoPageName = () => (($('name').value || '').trim().split(/\s+/)[0] || 'tag').toLowerCase().normalize('NFKD').replace(/[^a-z0-9-]+/g, '') || 'tag';
+const pageName = () => ($('pageName').value || '').trim().toLowerCase().normalize('NFKD').replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || autoPageName();
+function siteBase() {
+  let base = $('base').value.trim();
+  const real = /^https?:\/\/\S+\.\S+/.test(base);
+  if (!real) base = 'https://your-site.example/';
+  if (!base.endsWith('/')) base += '/';
+  return { base, real };
+}
 function makeLink() {
+  if (radio('mode') === 'page') {
+    const { base, real } = siteBase(), url = base + 'p/' + pageName();
+    return { url, qrText: TagLink.compactUrl(url), real };
+  }
   if (radio('mode') === 'own') {
     const u = $('own').value.trim();
     const url = u || 'https://example.com/found';
@@ -194,7 +237,12 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 function rebuild() {
   const mode = radio('mode');
-  $('builtinBox').hidden = mode !== 'builtin'; $('ownBox').hidden = mode !== 'own';
+  $('siteBox').hidden = mode === 'own'; $('pageBox').hidden = mode !== 'page'; $('ownBox').hidden = mode !== 'own';
+  $('modeHint').textContent = MODE_HINTS[mode];
+  $('pageName').placeholder = autoPageName();
+  const opt = $('person').querySelector(`option[value="${current}"]`);
+  if (opt) opt.textContent = personLabel({ name: $('name').value });
+  if (mode === 'page') updatePageTools();
   const strapSrc = radio('strapSource');
   $('strapBox').hidden = strapSrc !== 'tpu'; $('cableBox').hidden = strapSrc !== 'cable'; $('otherBox').hidden = strapSrc !== 'other';
   $('cableHoleV').textContent = (+$('cableHole').value).toFixed(1) + ' mm';
@@ -346,6 +394,7 @@ async function zipAll() {
   const z = {};
   for (const [name, , make] of fileSet()) z[name] = make();
   z['finder-page.html'] = fflate.strToU8(await finderPage());
+  if (radio('mode') === 'page') z['p/' + pageName() + '.html'] = fflate.strToU8(await finderPage());   // ready to upload to the site's p folder
   z['README.txt'] = fflate.strToU8(readme());
   saveFile('luggage-tag-' + slug() + '.zip', fflate.zipSync(z, { level: 6 }));
 }
@@ -380,13 +429,73 @@ $('nfcLock').onclick = () => confirmBox('Lock the sticker? Nobody, including you
   try { toast('Hold the sticker to the phone…'); await new NDEFReader().makeReadOnly(); toast('Sticker locked.'); }
   catch (e) { toast('Could not lock: ' + (e.message || e.name)); }
 });
-function confirmBox(text, yes) {
+function confirmBox(text, yes, label = 'Lock it') {
   const d = document.createElement('div'); d.className = 'dialog';
-  d.innerHTML = `<div><p>${esc(text)}</p><div class="btns"><button type="button" class="main">Lock it</button><button type="button">Cancel</button></div></div>`;
+  d.innerHTML = `<div><p>${esc(text)}</p><div class="btns"><button type="button" class="main">${esc(label)}</button><button type="button">Cancel</button></div></div>`;
   const [ok, no] = d.querySelectorAll('button');
   ok.onclick = () => { d.remove(); yes(); }; no.onclick = () => d.remove();
   document.body.append(d); no.focus();
 }
+
+// ---------- page on my site ----------
+const MODE_HINTS = {
+  builtin: "The details travel inside the link, so nothing is stored on your site. To change them later, reprint the tag or rewrite its sticker.",
+  page: "The tag links to this person's own page on your site. Change their details any time by uploading a new page file: the printed tag keeps working. The page is public to anyone with its address. The link is short, so the QR code is bolder.",
+  own: "Any page you control. Download the finder page below to host your own copy.",
+};
+// GitHub Pages site https://OWNER.github.io/REPO/ -> its repo, so we can link to the upload screen
+function repoOf(base) {
+  const m = /^https:\/\/([a-z0-9-]+)\.github\.io\/([^\/]+)\/?$/i.exec(base);
+  return m ? `https://github.com/${m[1]}/${m[2]}` : null;
+}
+let pageCheck = 0;
+async function updatePageTools() {
+  const { base, real } = siteBase(), name = pageName(), repo = repoOf(base), st = $('pageStatus');
+  $('pageFile').textContent = `Download ${name}.html`;
+  $('pageUpload').hidden = !repo;
+  if (repo) $('pageUpload').href = `${repo}/upload/main/p`;
+  $('pageHow').textContent = repo
+    ? `To publish: download ${name}.html, then Upload it on GitHub, drag the file in and click Commit changes. It's live in about a minute. To update this person later, change their details here and upload the new file the same way: it replaces the old one.`
+    : `To publish: download ${name}.html and put it in a folder named p on your site, so it's served at ${base}p/${name}.`;
+  const clash = people.find(p => p.id !== current && p.mode === 'page' && (p.pageName || '').trim().toLowerCase() === name);
+  if (clash) { st.className = 'msg warn'; st.textContent = `${personLabel(clash)} already uses the page name "${name}". Pick another.`; return; }
+  if (!real) { st.className = 'msg warn'; st.textContent = "Enter this app's web address above."; return; }
+  // On the live site the app can see whether the page is uploaded and matches these details.
+  if (!topLevel || !base.startsWith(location.origin + '/')) { st.className = 'msg'; st.textContent = `Page: ${base}p/${name}. Upload the page file, then use Open link to check it before printing.`; return; }
+  const token = ++pageCheck;
+  st.className = 'msg'; st.textContent = 'Checking your site…';
+  try {
+    const r = await fetch(`${base}p/${name}.html`, { cache: 'no-store' });
+    if (token !== pageCheck) return;
+    if (!r.ok) { st.className = 'msg warn'; st.textContent = `Not on your site yet: download ${name}.html and upload it.`; return; }
+    const m = /window\.TAG_CONTACT = (\{.*?\});/s.exec(await r.text());
+    let same = false; try { same = m && JSON.stringify(JSON.parse(m[1])) === JSON.stringify(contact()); } catch (e) {}
+    if (token !== pageCheck) return;
+    st.className = same ? 'msg ok' : 'msg warn';
+    st.textContent = same ? 'Live on your site, with these details.' : `Live, but with older details: download ${name}.html again and upload it to update the page.`;
+  } catch (e) { if (token === pageCheck) { st.className = 'msg'; st.textContent = 'Could not check your site right now.'; } }
+}
+$('pageFile').onclick = async () => saveFile(pageName() + '.html', await finderPage());
+
+// ---------- people: switch, add, delete ----------
+$('person').addEventListener('change', () => {
+  storeCurrent(); current = $('person').value;
+  writePerson(people.find(p => p.id === current)); $('sampleNote').hidden = true; rebuild();
+});
+$('newPerson').onclick = () => {
+  storeCurrent();
+  const p = { id: newId(), mode: radio('mode') }; PERSON_IDS.forEach(k => p[k] = '');
+  people.push(p); current = p.id; writePerson(p); renderPeople();
+  $('sampleNote').hidden = true; rebuild(); $('name').focus();
+};
+$('delPerson').onclick = () => {
+  const p = people.find(x => x.id === current);
+  confirmBox(`Delete ${personLabel(readPerson())} from this list? Tags already printed keep working${p && p.mode === 'page' ? ', and their page stays on your site until you delete its file from the p folder' : ''}.`, () => {
+    people = people.filter(x => x.id !== current);
+    if (!people.length) { const q = { id: newId(), mode: 'builtin' }; PERSON_IDS.forEach(k => q[k] = ''); people.push(q); }
+    current = people[0].id; writePerson(people[0]); renderPeople(); rebuild();
+  }, 'Delete');
+};
 
 // ---------- tabs + events ----------
 function tab(which) {
