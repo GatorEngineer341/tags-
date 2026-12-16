@@ -48,7 +48,10 @@ applyTagTheme(theme); renderThemes();
 
 // If this app is served from a real site, the finder page lives next to it.
 const topLevel = (() => { try { return window.top === window; } catch (e) { return false; } })();
-if (!$('base').value && topLevel && location.protocol === 'https:') $('base').value = new URL('.', location.href).href;
+if (!$('base').value) {
+  if (topLevel && location.protocol === 'https:') $('base').value = new URL('.', location.href).href;
+  else if (typeof TAG_SITE_URL === 'string' && TAG_SITE_URL) $('base').value = TAG_SITE_URL;   // e.g. inside the Claude preview
+}
 
 // ---------- link + QR ----------
 const digits = s => (s || '').replace(/[^\d]/g, '');
@@ -87,11 +90,15 @@ function makeLink() {
 }
 
 const qrMatrix = url => TagLink.matrix(url);
+// On-screen QR code for test scans: whole pixels per square, a full 4-square blank margin,
+// drawn sharp on high-density screens.
 function drawQR(m) {
-  const cv = $('qr2d'), ctx = cv.getContext('2d'), n = m.length, s = Math.floor(cv.width / (n + 2));
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.fillStyle = '#000';
-  const o = Math.floor((cv.width - s * n) / 2);
-  m.forEach((row, r) => row.forEach((d, c) => d && ctx.fillRect(o + c * s, o + r * s, s, s)));
+  const cv = $('qr2d'), n = m.length, css = 176, dpr = Math.min(3, Math.ceil(window.devicePixelRatio || 1));
+  const s = Math.max(1, Math.floor(css * dpr / (n + 8))), size = s * (n + 8);
+  cv.width = cv.height = size; cv.style.width = cv.style.height = (size / dpr) + 'px';
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size); ctx.fillStyle = '#000';
+  m.forEach((row, r) => row.forEach((d, c) => d && ctx.fillRect((c + 4) * s, (r + 4) * s, s, s)));
 }
 
 // ---------- fonts + 3D ----------
@@ -225,6 +232,7 @@ function rebuild() {
 
   const link = makeLink();
   $('link').textContent = link.url;
+  $('openLink').href = link.url; $('openLink').hidden = !link.real;
   const qr = qrMatrix(link.qrText), n = qr.m.length, fitQ = TagGeo.qrFit(n, +qs.value, prof), mm = fitQ.module;
   $('qrSizeV').textContent = fitQ.size.toFixed(1) + ' mm';
   drawQR(qr.m);

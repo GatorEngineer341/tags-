@@ -1,7 +1,12 @@
-/* Colour themes for the app and the finder page.
+/* Site settings: colour themes, and the site's address.
    To change the finder page's colour on your site (what people see when they scan a tag),
    set TAG_THEME_DEFAULT to one of the names below. */
 const TAG_THEME_DEFAULT = 'yellow';
+
+/* Your site's address: where this app (and its finder pages) is hosted. The app uses it
+   whenever it can't work out its own address, such as inside the Claude preview, so the
+   QR codes it makes always point at the real site. */
+const TAG_SITE_URL = 'https://gatorengineer341.github.io/tags-/';
 
 const TAG_THEMES = {
   yellow:  { name: 'Airport yellow', sign: '#ffc629', ink: '#141414', strap: '#ffc629' },

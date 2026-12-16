@@ -51,7 +51,9 @@ button.sign{background:var(--sign);color:var(--signink);border-color:var(--signi
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .link{font-size:14px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px dashed var(--line);overflow-wrap:anywhere;margin:12px 0 0}
 .qrbox{display:flex;gap:14px;align-items:center;margin-top:12px}
-.qrbox canvas{width:120px;height:120px;background:#fff;border-radius:8px;padding:6px;flex:none;image-rendering:pixelated}
+.qrbox canvas{background:#fff;border-radius:8px;flex:none;image-rendering:pixelated}
+.qrbox{flex-wrap:wrap}
+a.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);color:var(--ink);font-weight:700;font-size:15px;text-decoration:none}
 .hint a{color:var(--ink);font-weight:600;text-underline-offset:2px}
 .msg{font-size:14px;margin:6px 0 0}.msg.warn{color:var(--warn);font-weight:600}.msg.ok{color:var(--ok);font-weight:600}
 .viewer{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
@@ -116,10 +118,11 @@ button.sign{background:var(--sign);color:var(--signink);border-color:var(--signi
       <p class="hint">Any page you control. Download the finder page below to host your own copy.</p>
     </div>
     <p class="link" id="link"></p>
-    <div class="qrbox"><canvas id="qr2d" width="120" height="120" aria-label="QR code preview"></canvas>
+    <div class="qrbox"><canvas id="qr2d" width="176" height="176" aria-label="QR code preview"></canvas>
       <div><p class="msg" id="qrMsg"></p><p class="msg" id="nfcMsg"></p></div></div>
     <div class="btns">
       <button type="button" id="copy">Copy link</button>
+      <a class="btnlink" id="openLink" href="#" target="_blank" rel="noopener" hidden>Open link</a>
       <button type="button" id="nfcWrite" class="sign" hidden>Write NFC sticker</button>
       <button type="button" id="nfcLock" hidden>Lock sticker</button>
     </div>
