@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>if (location.hash.length > 1 && window.top === window) location.replace('c/' + location.hash);</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lost-luggage tag maker</title>
+<meta name="claude:search" content="A maker for 3D-printable luggage tags with a QR code and a hidden NFC sticker. Enter the owner's contact details and it builds the finder page, the link and QR code, a live 3D preview with raised or inset lettering, and STL files for the tag and an optional TPU strap. Styled like yellow airport signage.">
+<script src="theme.js"></script>
+<script>try { applyTagTheme(JSON.parse(localStorage.getItem('luggage-tag-maker.v1') || '{}').theme); } catch (e) { applyTagTheme(); }</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f2ee,#111);--panel:light-dark(#fff,#1b1b1b);--ink:light-dark(#141414,#f2f1ec);--muted:light-dark(#5d5b55,#a9a69e);--line:light-dark(#dedbd3,#2f2f2f);--sign:#ffc629;--signink:#141414;--warn:light-dark(#9a3b00,#ffb072);--ok:light-dark(#1d6b3a,#7fd69b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+header{background:var(--sign);color:var(--signink)}
+header div{max-width:1320px;margin:0 auto;padding:22px 20px 20px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline}
+h1{margin:0;font-size:clamp(30px,4vw,46px);line-height:1.05;font-weight:800;letter-spacing:-.015em}
+header p{margin:0;font-size:17px;font-weight:500;max-width:60ch}
+.themes{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600;padding:4px 0}
+.themes button{width:36px;height:36px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--signink);background:var(--c);cursor:pointer}
+.themes button:first-of-type{margin-left:4px}
+.themes button[aria-pressed=true]{box-shadow:0 0 0 3px var(--sign),0 0 0 5px var(--signink)}
+.wrap{max-width:1320px;margin:0 auto;padding:18px 20px 40px;display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media(min-width:960px){.wrap{grid-template-columns:400px minmax(0,1fr)}.stage{position:sticky;top:16px;align-self:start}}
+.stage{order:-1}@media(min-width:960px){.stage{order:0}}
+section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+h2{margin:0 0 12px;font-size:20px;font-weight:700}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 4px}
+h2+label,.sample+label{margin-top:0}
+.hint{font-size:13px;color:var(--muted);margin:4px 0 0}
+.sample{font-size:13px;color:var(--muted);margin:-4px 0 10px}
+input[type=text],input[type=tel],input[type=email],input[type=url]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+input:focus-visible,button:focus-visible,.seg input:focus-visible+span{outline:3px solid var(--focus,var(--sign));outline-offset:2px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.seg{display:flex;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden}
+.seg label{flex:1;margin:0;position:relative}
+.seg input{position:absolute;opacity:0}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 8px;font-weight:600;font-size:15px;cursor:pointer;text-align:center}
+.seg input:checked+span{background:var(--ink);color:var(--bg)}
+.seg input:disabled+span{opacity:.35;cursor:not-allowed}
+.check{display:flex;gap:10px;align-items:center;margin:14px 0 0;font-size:15px;font-weight:600;cursor:pointer}
+.check input{width:22px;height:22px;accent-color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--ink);height:32px}
+.val{float:right;font-weight:700}
+button{font:inherit;font-weight:700;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.main{background:var(--ink);color:var(--bg)}
+button.sign{background:var(--sign);color:var(--signink);border-color:var(--signink)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.link{font-size:14px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px dashed var(--line);overflow-wrap:anywhere;margin:12px 0 0}
+.qrbox{display:flex;gap:14px;align-items:center;margin-top:12px}
+.qrbox canvas{width:120px;height:120px;background:#fff;border-radius:8px;padding:6px;flex:none;image-rendering:pixelated}
+.hint a{color:var(--ink);font-weight:600;text-underline-offset:2px}
+.msg{font-size:14px;margin:6px 0 0}.msg.warn{color:var(--warn);font-weight:600}.msg.ok{color:var(--ok);font-weight:600}
+.viewer{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.tabs{display:flex;gap:6px;padding:10px;border-bottom:1px solid var(--line)}
+.tabs button{border-color:transparent;min-height:40px}.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+#view3d{position:relative;height:min(58vh,560px);background:linear-gradient(light-dark(#e9e7e1,#1e1e1e),light-dark(#d9d6ce,#0c0c0c))}
+#view3d canvas{display:block;width:100%;height:100%;touch-action:none}
+#loading{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;color:var(--muted)}
+#viewPage{height:min(58vh,560px);display:grid;place-items:center;background:var(--bg)}
+#viewPage iframe{width:min(380px,92%);height:94%;border:10px solid var(--ink);border-radius:30px;background:#fff}
+.facts{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
+.fact{background:var(--bg);border-radius:999px;padding:6px 12px;font-size:14px}.fact b{font-weight:700}
+.steps{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:14px}
+.steps ol{margin:0;padding-left:22px}.steps li{margin:6px 0}
+.dialog{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:20px;z-index:9}
+.dialog div{background:var(--panel);border-radius:16px;padding:20px;max-width:380px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+#toast.on{opacity:1}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header><div><h1>Lost-luggage tag maker</h1><p>Contact details in. Finder page, QR code, NFC link and printable tag out.</p><span class="themes" id="themes" role="group" aria-label="Colour theme">Theme</span></div></header>
+
+<div class="wrap">
+<form id="f" autocomplete="off">
+  <section>
+    <h2>Owner</h2>
+    <p class="sample" id="sampleNote">Filled with sample details. Replace them with the owner's.</p>
+    <label for="name">Name on the finder page</label>
+    <input type="text" id="name" value="Sam Rivera">
+    <div class="row">
+      <div><label for="phone">Phone (call and text)</label><input type="tel" id="phone" value="+1 415 555 0123"></div>
+      <div><label for="wa">WhatsApp (optional)</label><input type="tel" id="wa" value=""></div>
+    </div>
+    <label for="email">Email</label>
+    <input type="email" id="email" value="sam@example.com">
+    <label for="reward">Thank-you note (optional)</label>
+    <input type="text" id="reward" value="" placeholder="I'll gladly cover postage, plus a thank-you.">
+    <label for="fallback">If they can't reach you (optional)</label>
+    <input type="text" id="fallback" value="" placeholder="Hand it to the airline's baggage desk.">
+    <label for="bag">Which bag (optional)</label>
+    <input type="text" id="bag" value="" placeholder="Blue carry-on">
+    <p class="hint">Shown on the page and in the finder's message. No home address: it tells strangers your house may be empty. Everything here travels inside the link, so the notes make the QR code denser: leave them out for the boldest code.</p>
+  </section>
+
+  <section>
+    <h2>Link</h2>
+    <div class="seg" role="radiogroup" aria-label="Link type">
+      <label><input type="radio" name="mode" value="builtin" checked><span>Built-in finder page</span></label>
+      <label><input type="radio" name="mode" value="own"><span>My own link</span></label>
+    </div>
+    <div id="builtinBox">
+      <label for="base">This app's web address</label>
+      <input type="url" id="base" placeholder="https://yourname.github.io/luggage-tags/">
+      <p class="hint">The details travel inside the link, so nothing is stored on a server. Needs this app hosted on a public site such as GitHub Pages. The finder page there uses your site's colour theme, set in theme.js; a downloaded finder page uses the theme picked above.</p>
+    </div>
+    <div id="ownBox" hidden>
+      <label for="own">Your link</label>
+      <input type="url" id="own" placeholder="https://example.com/found">
+      <p class="hint">Any page you control. Download the finder page below to host your own copy.</p>
+    </div>
+    <p class="link" id="link"></p>
+    <div class="qrbox"><canvas id="qr2d" width="120" height="120" aria-label="QR code preview"></canvas>
+      <div><p class="msg" id="qrMsg"></p><p class="msg" id="nfcMsg"></p></div></div>
+    <div class="btns">
+      <button type="button" id="copy">Copy link</button>
+      <button type="button" id="nfcWrite" class="sign" hidden>Write NFC sticker</button>
+      <button type="button" id="nfcLock" hidden>Lock sticker</button>
+    </div>
+    <p class="hint" id="nfcHint">To program the sticker, copy the link into the free NFC Tools app (iPhone or Android): Write, Add a record, URL. On Android Chrome with the app hosted, a Write button appears here.</p>
+    <p class="hint">Need stickers? <a href="https://www.amazon.com/s?k=NTAG215+NFC+stickers+25mm+round" target="_blank" rel="noopener">25 mm NTAG215 NFC stickers on Amazon</a>.</p>
+  </section>
+
+  <section>
+    <h2>Tag</h2>
+    <label>Printer nozzle</label>
+    <div class="seg" role="radiogroup" aria-label="Nozzle size">
+      <label><input type="radio" name="nozzle" value="0.4" checked><span>0.4 mm</span></label>
+      <label><input type="radio" name="nozzle" value="0.2"><span>0.2 mm (finer detail)</span></label>
+    </div>
+    <p class="hint" id="nozzleHint"></p>
+    <label>Print orientation</label>
+    <div class="seg" role="radiogroup" aria-label="Print orientation">
+      <label><input type="radio" name="orient" value="up" checked><span>Face up</span></label>
+      <label><input type="radio" name="orient" value="down"><span>Face down (crispest QR)</span></label>
+    </div>
+    <p class="hint" id="orientHint"></p>
+    <div class="row">
+      <div><label for="top">Top line</label><input type="text" id="top" value="IF FOUND"></div>
+      <div><label for="bottom">Bottom line</label><input type="text" id="bottom" value="TAP OR SCAN"></div>
+    </div>
+    <label for="tagName">Name on the tag</label>
+    <input type="text" id="tagName" value="S. RIVERA">
+    <p class="msg warn" id="textMsg" hidden></p>
+    <label>Text and icon</label>
+    <div class="seg" role="radiogroup" aria-label="Text style">
+      <label><input type="radio" name="textStyle" value="raised" checked><span>Raised</span></label>
+      <label><input type="radio" name="textStyle" value="inset"><span>Inset</span></label>
+    </div>
+    <label>QR code</label>
+    <div class="seg" role="radiogroup" aria-label="QR style">
+      <label><input type="radio" name="qrStyle" value="raised" checked><span>Raised</span></label>
+      <label><input type="radio" name="qrStyle" value="inset"><span>Inset</span></label>
+    </div>
+    <label for="qrSize">QR size <span class="val" id="qrSizeV"></span></label>
+    <input type="range" id="qrSize" min="28" max="44" step="1" value="32">
+    <label class="check"><input type="checkbox" id="pocket" checked> Hidden pocket for a 25 mm NFC sticker</label>
+    <p class="hint">Use 25 mm round NTAG215 (or NTAG213) stickers: <a href="https://www.amazon.com/s?k=NTAG215+NFC+stickers+25mm+round" target="_blank" rel="noopener">buy NFC stickers on Amazon</a>. Get stickers, not "NFC coins" or keyfobs: coins are often over 1 mm thick and won't fit the 0.8 mm pocket.</p>
+    <label>Printer</label>
+    <div class="seg" role="radiogroup" aria-label="Printer">
+      <label><input type="radio" name="printer" value="single" checked><span>Single nozzle</span></label>
+      <label><input type="radio" name="printer" value="multi"><span>Multi-colour (AMS/MMU)</span></label>
+    </div>
+    <div class="row">
+      <div><label for="cTag">Tag colour</label><input type="color" id="cTag" value="#f4f2ec"></div>
+      <div><label for="cInk">Ink colour</label><input type="color" id="cInk" value="#161616"></div>
+    </div>
+    <p class="hint">Use a light tag and dark ink: QR codes need dark squares on a light background.</p>
+  </section>
+
+  <section>
+    <h2>Strap</h2>
+    <div class="seg" role="radiogroup" aria-label="Strap">
+      <label><input type="radio" name="strapSource" value="cable" checked><span>Steel cable loop</span></label>
+      <label><input type="radio" name="strapSource" value="tpu"><span>Print a TPU strap</span></label>
+      <label><input type="radio" name="strapSource" value="other"><span>Other bought strap</span></label>
+    </div>
+    <div id="cableBox">
+      <label for="cableHole">Hole for the cable <span class="val" id="cableHoleV"></span></label>
+      <input type="range" id="cableHole" min="4" max="8" step="0.5" value="6">
+      <p class="hint">A round hole beside the QR code. The cable's screw end has to pass through it: measure the threaded tip you unscrew and add 1 mm (most are 3–5 mm across).</p>
+    </div>
+    <div id="otherBox" hidden>
+      <label for="otherW">Strap width <span class="val" id="otherWV"></span></label>
+      <input type="range" id="otherW" min="8" max="25" step="1" value="16">
+      <p class="hint">The slot is 5 mm wide and 2 mm longer than the strap: it fits leather, PU or PVC straps and worm loops up to 4 mm thick.</p>
+    </div>
+    <div id="strapBox" hidden>
+      <label>Fastening</label>
+      <div class="seg" role="radiogroup" aria-label="Strap fastening">
+        <label><input type="radio" name="strapType" value="loop" checked><span>Loop</span></label>
+        <label><input type="radio" name="strapType" value="bolt"><span>Bolted (M3)</span></label>
+        <label><input type="radio" name="strapType" value="clip"><span>Quick clip</span></label>
+      </div>
+      <p class="hint" id="strapTypeHint"></p>
+      <label for="strapL"><span id="strapLLabel">Length</span> <span class="val" id="strapLV"></span></label>
+      <input type="range" id="strapL" min="130" max="320" step="5" value="240">
+      <p class="msg warn" id="strapMsg" hidden></p>
+      <label for="strapW">Width <span class="val" id="strapWV"></span></label>
+      <input type="range" id="strapW" min="12" max="20" step="1" value="15">
+      <div class="row"><div><label for="cStrap">Strap colour</label><input type="color" id="cStrap" value="#ffc629"></div></div>
+      <p class="hint" id="strapHow"></p>
+    </div>
+  </section>
+</form>
+
+<div class="stage">
+  <div class="viewer">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="t3d" aria-selected="true">3D tag</button>
+      <button type="button" role="tab" id="tPage" aria-selected="false">Finder page</button>
+    </div>
+    <div id="view3d"><div id="loading">Loading the 3D engine…</div></div>
+    <div id="viewPage" hidden><iframe id="pageFrame" title="Finder page preview"></iframe></div>
+    <div class="facts" id="facts"></div>
+  </div>
+  <div class="steps">
+    <h2>Print files</h2>
+    <div class="btns" id="files"></div>
+    <h2 style="margin-top:18px">How to print it</h2>
+    <ol id="steps"></ol>
+  </div>
+</div>
+</div>
+<div id="toast" role="status"></div>
+
+<script src="lib/clipper.js"></script>
+<script src="lib/cdt2d.min.js"></script>
+<script src="lib/opentype.min.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="lib/fflate.min.js"></script>
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="link.js"></script>
+<script src="geometry.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
