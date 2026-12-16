@@ -128,6 +128,13 @@ const TagGeo = (() => {
     return clean(union(rings.map(P)));
   }
 
+  // Width of a line of text whose capitals are capH tall
+  function textWidth(font, str, capH) {
+    const upm = font.unitsPerEm, capU = (font.tables.os2 && font.tables.os2.sCapHeight) || upm * 0.7;
+    const bb = font.getPath(str, 0, 0, capH * upm / capU).getBoundingBox();
+    return bb.x2 - bb.x1;
+  }
+
   // Contactless "tap" symbol: dot + three arcs
   function nfcIcon(cx, cy, s = 12) {
     const x0 = cx - s * 0.35, paths = [P(circle(x0, cy, s * 0.08, 32))];
@@ -200,10 +207,16 @@ const TagGeo = (() => {
     const quiet = Math.max(5, 4 * qf.module + 0.5);
     const qrX = slotX + slotW + quiet, textW = 41;
     const W = qrX + o.qrSize + quiet + textW + 2;
-    // Optional phone number in its own band along the bottom, full width so it can be big and
-    // bold. Everything above keeps its size and spacing; the tag just grows by the band.
-    const phone = (o.phoneLine || '').trim(), band = phone ? 9 : 0;
+    // Optional phone number along the bottom edge, from the strap hole to the right side,
+    // below the QR's 4-square blank margin. The name line moves up a little to make room, so
+    // the number fits in space the tag already has; the tag only grows if it must, by the
+    // shortfall, to keep the digits at least 3.5 mm tall.
+    const phone = (o.phoneLine || '').trim(), edge = 2;
     const baseH = Math.max(o.qrSize + Math.max(23, 8 * qf.module + 2), slotLen + 16, 50);
+    const phoneCap = Math.max(prof.minStroke / THIN.bold, 3.5);
+    const nameFrac = phone ? 0.182 : 0.136, nameCap = Math.max(3.5 * baseH / 55, prof.minStroke / THIN[prof.nameFont]);
+    const phoneTop0 = Math.min((baseH - o.qrSize) / 2 - 4 * qf.module - 0.3, baseH * nameFrac - nameCap / 2 - 1);
+    const band = phone ? Math.max(0, Math.ceil((edge + phoneCap - phoneTop0) * 2) / 2) : 0;
     const Ht = baseH + band, midY = band + baseH / 2;
     const tcx = qrX + o.qrSize + quiet + textW / 2, iconY = band + baseH * 0.545;
 
@@ -221,8 +234,11 @@ const TagGeo = (() => {
       ...textRings(fonts.bold, o.top, tcx, band + baseH * 0.818, 5.5 * baseH / 55, 38, tTop),
       ...nfcIcon(tcx, iconY, iconSize),
       ...textRings(fonts.bold, o.bottom, tcx, band + baseH * 0.282, 4 * baseH / 55, 38, tBot),
-      ...textRings(fonts[prof.nameFont], o.name, tcx, band + baseH * 0.136, 3.5 * baseH / 55, 38, tName),
-      ...textRings(fonts.bold, phone, W / 2, 4.8, 4.2, W - 16, tPhone),
+      ...textRings(fonts[prof.nameFont], o.name, tcx, band + baseH * nameFrac, 3.5 * baseH / 55, 38, tName),
+      ...(phone ? (() => {
+        const top = band + phoneTop0, x0 = slotX + slotW + 1.5, x1 = W - 4;
+        return textRings(fonts.bold, phone, (x0 + x1) / 2, (top + edge) / 2, Math.min(4.2, top - edge), x1 - x0, tPhone);
+      })() : []),
     ]);
     const insetD = [], raisedD = [];
     (o.qrStyle === 'inset' ? insetD : raisedD).push(...qr);
