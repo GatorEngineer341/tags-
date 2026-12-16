@@ -11,9 +11,9 @@ It runs entirely in the browser. There is no server and no account, and nothing 
 
 ## Hosting it (free, about 5 minutes)
 The built-in finder page needs this folder on a public website. GitHub Pages is free:
-1. Create a GitHub repository, for example `luggage-tags`, and upload everything in this folder.
+1. Create a **public** GitHub repository with a short name, such as `tags`, and upload everything in this folder. The name is part of every QR link, so shorter names make bolder codes: `tags` gives a 29×29 code where `luggage-tags` gives 33×33.
 2. In the repository, go to **Settings → Pages**, choose **Deploy from a branch**, pick `main` and `/ (root)`, then save.
-3. After a minute the app is live at `https://YOUR-NAME.github.io/luggage-tags/`. Open it and the app fills in its own address.
+3. After a minute the app is live at `https://YOUR-NAME.github.io/tags/`. Open it and the app fills in its own address.
 
 ## How the built-in finder link works
 The owner's details are packed into the link itself, after the `#`:
