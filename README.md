@@ -23,7 +23,7 @@ The owner's details are packed into the link itself, after the `#`:
 - To change the details later, print a new tag or rewrite the NFC sticker. To be able to change them without that, choose **My own link** instead, and host the downloaded `finder-page.html` wherever you like.
 
 ## Phone number on the tag
-Tick **Print the phone number on the tag** (Tag section) for finders who can't or won't scan. The number runs along the bottom edge, from the strap hole to the right side, below the QR code's blank margin. The name line moves up a little to make room, so it fits in space the tag already has: at the default QR size the tag stays the same size and the digits are 4.2 mm tall. Only at the largest QR sizes does the tag grow, by at most about 1 mm, to keep the digits at least 3.5 mm tall.
+Tick **Print the phone number on the tag** (Tag section) for finders who can't or won't scan. The number runs along the bottom edge, from the strap hole to the right side, below the QR code's blank margin. IF FOUND, the tap symbol and TAP OR SCAN sit together as one group, and the name line moves up a little to make room, so it fits in space the tag already has: at the default QR size the tag stays the same size and the digits are 4.2 mm tall. Only at the largest QR sizes does the tag grow, by at most about 1 mm, to keep the digits at least 3.5 mm tall.
 
 The text defaults to the phone number you entered and can be edited (for example "CALL +1 415 555 0123"). It's saved per person, follows the raised/inset and face-up/face-down choices, and gets the same stroke-thickness check as the other lettering. Anyone who sees the bag can read it.
 

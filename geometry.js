@@ -214,11 +214,22 @@ const TagGeo = (() => {
     const phone = (o.phoneLine || '').trim(), edge = 2;
     const baseH = Math.max(o.qrSize + Math.max(23, 8 * qf.module + 2), slotLen + 16, 50);
     const phoneCap = Math.max(prof.minStroke / THIN.bold, 3.5);
-    const nameFrac = phone ? 0.182 : 0.136, nameCap = Math.max(3.5 * baseH / 55, prof.minStroke / THIN[prof.nameFont]);
+    const nameFrac = phone ? 0.215 : 0.136, nameCap = Math.max(3.5 * baseH / 55, prof.minStroke / THIN[prof.nameFont]);
     const phoneTop0 = Math.min((baseH - o.qrSize) / 2 - 4 * qf.module - 0.3, baseH * nameFrac - nameCap / 2 - 1);
     const band = phone ? Math.max(0, Math.ceil((edge + phoneCap - phoneTop0) * 2) / 2) : 0;
     const Ht = baseH + band, midY = band + baseH / 2;
-    const tcx = qrX + o.qrSize + quiet + textW / 2, iconY = band + baseH * 0.545;
+    const tcx = qrX + o.qrSize + quiet + textW / 2;
+    // Right-hand column: IF FOUND, the tap symbol and TAP OR SCAN sit together as one group,
+    // evenly spaced, centred in the space above the name. That keeps a clear gap between
+    // TAP OR SCAN and the name. The NFC pocket stays centred under the tap symbol.
+    // The tap symbol grows and shrinks with the printed QR code: 12 mm beside a 32 mm code.
+    const iconSize = 12 * o.qrSize / 32, iconHalf = 0.46 * iconSize;       // arcs reach 0.46 of its size up and down
+    const capTop = Math.max(5.5 * baseH / 55, prof.minStroke / THIN.bold), capBot = Math.max(4 * baseH / 55, prof.minStroke / THIN.bold);
+    const gap = 2.2 * baseH / 55;
+    const nameY = band + baseH * nameFrac, groupLo0 = nameY + nameCap / 2 + 3.5, groupHi0 = band + baseH - 3;
+    const groupH = capBot + gap + 2 * iconHalf + gap + capTop;
+    const groupLo = (groupLo0 + groupHi0) / 2 - groupH / 2;
+    const bottomY = groupLo + capBot / 2, iconY = groupLo + capBot + gap + iconHalf, topY = iconY + iconHalf + gap + capTop / 2;
 
     const outline = [P(roundRect(0, 0, W, Ht, 6))];
     const sl = [], r = slotW / 2, y0 = midY - slotLen / 2 + r, y1 = midY + slotLen / 2 - r;
@@ -227,14 +238,12 @@ const TagGeo = (() => {
     const slot = [P(sl)];
     const pocket = [P(circle(tcx, iconY, H.nfcD / 2))];
 
-    // The tap symbol grows and shrinks with the printed QR code: 12 mm beside a 32 mm code.
-    const iconSize = 12 * o.qrSize / 32;
     const qr = qrPaths(o.qr, qrX, midY - o.qrSize / 2, o.qrSize);
     const words = union([
-      ...textRings(fonts.bold, o.top, tcx, band + baseH * 0.818, 5.5 * baseH / 55, 38, tTop),
+      ...textRings(fonts.bold, o.top, tcx, topY, 5.5 * baseH / 55, 38, tTop),
       ...nfcIcon(tcx, iconY, iconSize),
-      ...textRings(fonts.bold, o.bottom, tcx, band + baseH * 0.282, 4 * baseH / 55, 38, tBot),
-      ...textRings(fonts[prof.nameFont], o.name, tcx, band + baseH * nameFrac, 3.5 * baseH / 55, 38, tName),
+      ...textRings(fonts.bold, o.bottom, tcx, bottomY, 4 * baseH / 55, 38, tBot),
+      ...textRings(fonts[prof.nameFont], o.name, tcx, nameY, 3.5 * baseH / 55, 38, tName),
       ...(phone ? (() => {
         const top = band + phoneTop0, x0 = slotX + slotW + 1.5, x1 = W - 4;
         return textRings(fonts.bold, phone, (x0 + x1) / 2, (top + edge) / 2, Math.min(4.2, top - edge), x1 - x0, tPhone);
