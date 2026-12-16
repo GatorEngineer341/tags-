@@ -80,8 +80,8 @@ function makeLink() {
   if (!real) base = 'https://your-site.example/';
   if (!base.endsWith('/')) base += '/';
   // The app's own address forwards a link with details to the finder page, so "c/" stays out of the QR code.
-  // The NFC sticker and Copy get the normal spelling ("https://" compresses to one byte on
-  // a sticker); the QR code gets the uppercase spelling, which packs into fewer squares.
+  // The address stays lowercase everywhere: some phone cameras only treat a QR code as a
+  // link when it starts with "https://" (compactUrl just normalises the case).
   const h = '#' + hashOf(contact());
   return { url: base + h, qrText: TagLink.compactUrl(base) + h, real };
 }

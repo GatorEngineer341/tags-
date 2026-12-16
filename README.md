@@ -17,7 +17,7 @@ The built-in finder page needs this folder on a public website. GitHub Pages is 
 
 ## How the built-in finder link works
 The owner's details are packed into the link itself, after the `#`:
-`https://you.github.io/tags/#SAM+RIVERA*14155550123*SAM%40EXAMPLE.COM`
+`https://you.github.io/tags-/#SAM+RIVERA*14155550123*SAM%40EXAMPLE.COM`
 - The part after `#` is never sent to the web server. Only the phone that opens the link reads it.
 - Nothing is stored anywhere, so each tag carries its own details, and you can make tags for other people from the same app.
 - To change the details later, print a new tag or rewrite the NFC sticker. To be able to change them without that, choose **My own link** instead, and host the downloaded `finder-page.html` wherever you like.
@@ -58,8 +58,7 @@ Pick a theme with the swatches in the app's header: airport yellow (the default)
 
 ## Keeping the QR code printable
 Bigger squares print and scan more reliably, so the app keeps the code as small as it can:
-- **Compact links.** QR codes pack uppercase letters and digits far more tightly than other text. So the QR code spells the domain in capitals (domains ignore case), stores the phone number as plain digits, and puts the name and email in capitals. The finder page restores normal case ("Sam Rivera", "sam@example.com"); a name like "McDonald" that wouldn't survive the round trip is kept exactly as typed. An optimizer then splits the link into the cheapest mix of QR encoding modes. Typical result: **29×29 instead of 33×33**.
-- **The NFC sticker keeps the normal lowercase spelling**, because "https://" shrinks to one byte on a sticker.
+- **Compact links.** QR codes pack uppercase letters and digits far more tightly than other text. So the details after the `#` are written that way: the phone number as plain digits, and the name and email in capitals. The finder page restores normal case ("Sam Rivera", "sam@example.com"); a name like "McDonald" that wouldn't survive the round trip is kept exactly as typed. An optimizer then splits the link into the cheapest mix of QR encoding modes. The address itself stays lowercase (`https://…`), because some phone cameras only recognise a QR code as a link when it starts that way.
 - **Short address.** Host the app at a short address (for example `yourname.github.io/tags/`). The QR link goes to the app's address, which forwards to the finder page, so `c/` stays out of the code.
 - **Quiet zone.** There's always a blank margin of at least 4 squares around the code, clear of the strap slot and the lettering.
 - **Scan check.** The app warns when the squares are too fine to scan once printed (under 2 line widths, or under 0.6 mm) and gives the QR size to use. This threshold comes from decoding simulated prints of each code size with each nozzle.

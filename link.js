@@ -1,8 +1,8 @@
 /* Compact finder links and QR codes that use as few squares as possible.
    A QR code packs uppercase letters, digits and " $%*+-./:" (alphanumeric mode, 5.5 bits
    a character) and digits alone (numeric mode, 3.3 bits) far tighter than other text
-   (byte mode, 8 bits). So the link is written to stay in those modes where it can, and
-   an optimizer splits it into the cheapest run of modes. Fewer bits, fewer squares,
+   (byte mode, 8 bits). So the details after the # are written to stay in those modes where
+   they can, and an optimizer splits the link into the cheapest run of modes. Fewer bits, fewer squares,
    bigger squares on the printed tag. */
 const TagLink = (() => {
   // Fields in link order: name, phone, email, WhatsApp, bag, thank-you note, fallback note
@@ -48,11 +48,13 @@ const TagLink = (() => {
     return out;
   }
 
-  // Scheme and host are case-insensitive, so write them in uppercase (alphanumeric mode).
-  // The path is case-sensitive on most hosts and stays as typed.
+  // The address itself stays lowercase. Uppercase ("HTTPS://HOST") would pack tighter, but
+  // some phone cameras only treat a code as a link when it starts with a lowercase
+  // "https://", and show anything else as plain text. Scheme and host are normalised to
+  // lowercase; the path stays as typed (it is case-sensitive on most hosts).
   function compactUrl(url) {
     const m = /^(https?:\/\/)([^\/?#]+)(.*)$/i.exec(url);
-    return m ? m[1].toUpperCase() + m[2].toUpperCase() + m[3] : url;
+    return m ? m[1].toLowerCase() + m[2].toLowerCase() + m[3] : url;
   }
 
   // Cheapest split of the text into QR segments (numeric / alphanumeric / byte).
