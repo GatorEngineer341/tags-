@@ -184,7 +184,7 @@ const TagGeo = (() => {
     const inset = faceDown ? (o.printer === 'multi' ? 2 * prof.first : 0.6) : H.inset;
     const Hn = { ...H, layer: prof.layer, raise: prof.raise, inset };
     const txt = f => ({ minCap: prof.minStroke / THIN[f], thin: THIN[f], lines: [] });
-    const tTop = txt('bold'), tBot = txt('bold'), tName = txt(prof.nameFont);
+    const tTop = txt('bold'), tBot = txt('bold'), tName = txt(prof.nameFont), tPhone = txt('bold');
     // A loop strap goes through the slot folded double: two 2 mm layers plus the bend is
     // about 6 mm, so its slot is 7 mm wide. Either way 5 mm of plastic stays beside the slot.
     // Steel cable loop (default): a round hole its screw end passes through.
@@ -200,11 +200,15 @@ const TagGeo = (() => {
     const quiet = Math.max(5, 4 * qf.module + 0.5);
     const qrX = slotX + slotW + quiet, textW = 41;
     const W = qrX + o.qrSize + quiet + textW + 2;
-    const Ht = Math.max(o.qrSize + Math.max(23, 8 * qf.module + 2), slotLen + 16, 50);
-    const tcx = qrX + o.qrSize + quiet + textW / 2, iconY = Ht * 0.545;
+    // Optional phone number in its own band along the bottom, full width so it can be big and
+    // bold. Everything above keeps its size and spacing; the tag just grows by the band.
+    const phone = (o.phoneLine || '').trim(), band = phone ? 9 : 0;
+    const baseH = Math.max(o.qrSize + Math.max(23, 8 * qf.module + 2), slotLen + 16, 50);
+    const Ht = baseH + band, midY = band + baseH / 2;
+    const tcx = qrX + o.qrSize + quiet + textW / 2, iconY = band + baseH * 0.545;
 
     const outline = [P(roundRect(0, 0, W, Ht, 6))];
-    const sl = [], r = slotW / 2, y0 = Ht / 2 - slotLen / 2 + r, y1 = Ht / 2 + slotLen / 2 - r;
+    const sl = [], r = slotW / 2, y0 = midY - slotLen / 2 + r, y1 = midY + slotLen / 2 - r;
     for (let k = 0; k <= 16; k++) { const a = Math.PI * k / 16; sl.push([slotX + r + r * Math.cos(a), y1 + r * Math.sin(a)]); }
     for (let k = 16; k <= 32; k++) { const a = Math.PI * k / 16; sl.push([slotX + r + r * Math.cos(a), y0 + r * Math.sin(a)]); }
     const slot = [P(sl)];
@@ -212,12 +216,13 @@ const TagGeo = (() => {
 
     // The tap symbol grows and shrinks with the printed QR code: 12 mm beside a 32 mm code.
     const iconSize = 12 * o.qrSize / 32;
-    const qr = qrPaths(o.qr, qrX, (Ht - o.qrSize) / 2, o.qrSize);
+    const qr = qrPaths(o.qr, qrX, midY - o.qrSize / 2, o.qrSize);
     const words = union([
-      ...textRings(fonts.bold, o.top, tcx, Ht * 0.818, 5.5 * Ht / 55, 38, tTop),
+      ...textRings(fonts.bold, o.top, tcx, band + baseH * 0.818, 5.5 * baseH / 55, 38, tTop),
       ...nfcIcon(tcx, iconY, iconSize),
-      ...textRings(fonts.bold, o.bottom, tcx, Ht * 0.282, 4 * Ht / 55, 38, tBot),
-      ...textRings(fonts[prof.nameFont], o.name, tcx, Ht * 0.136, 3.5 * Ht / 55, 38, tName),
+      ...textRings(fonts.bold, o.bottom, tcx, band + baseH * 0.282, 4 * baseH / 55, 38, tBot),
+      ...textRings(fonts[prof.nameFont], o.name, tcx, band + baseH * 0.136, 3.5 * baseH / 55, 38, tName),
+      ...textRings(fonts.bold, phone, W / 2, 4.8, 4.2, W - 16, tPhone),
     ]);
     const insetD = [], raisedD = [];
     (o.qrStyle === 'inset' ? insetD : raisedD).push(...qr);
@@ -275,9 +280,9 @@ const TagGeo = (() => {
       if (o.pocket) steps.push(`Pause at layer Z = ${z(Hn.pocketTop + lh)} mm: press the NFC sticker into the round pocket, then resume.`);
     }
 
-    const textLines = [...tTop.lines, ...tBot.lines, ...tName.lines];
+    const textLines = [...tTop.lines, ...tBot.lines, ...tName.lines, ...tPhone.lines];
     return { W, Ht, shells, raised, inlay, exportSingle, exportBody, exportColour, floor, anyInset, anyRaised, steps, slotLen,
-             pocketAt: [tcx, iconY], iconSize, slotW, slotLen, slotX, source, heights: Hn, prof, qr: qf, quiet, textLines, faceDown };
+             pocketAt: [tcx, iconY], iconSize, slotW, slotLen, slotX, slotY: midY, source, band, heights: Hn, prof, qr: qf, quiet, textLines, faceDown };
   }
 
   // ---- TPU straps -------------------------------------------------------------

@@ -6,15 +6,17 @@ const KEY = 'luggage-tag-maker.v1';
 const TEXT_IDS = ['base','top','bottom','qrSize','cTag','cInk','strapL','strapW','cStrap','cableHole','otherW'];
 const CHECK_IDS = ['pocket'];
 const RADIOS = ['textStyle','qrStyle','printer','nozzle','orient','strapType','strapSource'];
-const PERSON_IDS = ['name','phone','wa','email','reward','fallback','bag','tagName','own','pageName'];
+const PERSON_IDS = ['name','phone','wa','email','reward','fallback','bag','tagName','own','pageName','phoneLine'];
+const PERSON_CHECKS = ['phoneOn'];
 const radio = n => form.querySelector(`input[name=${n}]:checked`).value;
 
 // ---------- people ----------
 let people = [], current = null;
 const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-function readPerson() { const p = { id: current, mode: radio('mode') }; PERSON_IDS.forEach(k => p[k] = $(k).value); return p; }
+function readPerson() { const p = { id: current, mode: radio('mode') }; PERSON_IDS.forEach(k => p[k] = $(k).value); PERSON_CHECKS.forEach(k => p[k] = $(k).checked); return p; }
 function writePerson(p) {
   PERSON_IDS.forEach(k => $(k).value = p[k] == null ? '' : p[k]);
+  PERSON_CHECKS.forEach(k => $(k).checked = !!p[k]);
   const r = form.querySelector(`input[name=mode][value="${p.mode || 'builtin'}"]`); if (r) r.checked = true;
 }
 function storeCurrent() { const i = people.findIndex(p => p.id === current); if (i >= 0) people[i] = readPerson(); }
@@ -211,7 +213,7 @@ function show3D(tag, strap, o) {
   if (strap) group.add(meshOf(strap.tris, $('cStrap').value, -strap.L / 2, cy - strap.w / 2 - 14));
   if (tag.source === 'cable') {
     // preview only: a steel loop through the hole and round the tag's edge, with its screw barrel
-    const R = 28, hx = cx + tag.slotX + tag.slotW / 2, hy = cy + tag.Ht / 2, hz = tag.heights.T / 2;
+    const R = 28, hx = cx + tag.slotX + tag.slotW / 2, hy = cy + tag.slotY, hz = tag.heights.T / 2;
     const steel = new THREE.MeshStandardMaterial({ color: 0xb4bcc4, metalness: 0.3, roughness: 0.4 });
     const ring = new THREE.Mesh(new THREE.TorusGeometry(R, 1, 12, 96), steel);
     ring.rotation.x = Math.PI / 2; ring.position.set(hx - R, hy, hz); group.add(ring);
@@ -228,7 +230,7 @@ function options(qr) {
   return {
     qr: qr.m, qrSize: +$('qrSize').value, qrStyle: radio('qrStyle'), textStyle: radio('textStyle'),
     top: $('top').value, bottom: $('bottom').value, name: $('tagName').value, pocket: $('pocket').checked,
-    printer: radio('printer'), nozzle: radio('nozzle'), orient: radio('orient'), strapSource: radio('strapSource'), strapOn: radio('strapSource') === 'tpu', cableHole: +$('cableHole').value, otherW: +$('otherW').value, strapW: +$('strapW').value, strapL: +$('strapL').value, strapT: 2, strapType: radio('strapType'),
+    phoneLine: $('phoneOn').checked ? ($('phoneLine').value.trim() || $('phone').value.trim()) : '', printer: radio('printer'), nozzle: radio('nozzle'), orient: radio('orient'), strapSource: radio('strapSource'), strapOn: radio('strapSource') === 'tpu', cableHole: +$('cableHole').value, otherW: +$('otherW').value, strapW: +$('strapW').value, strapL: +$('strapL').value, strapT: 2, strapType: radio('strapType'),
     lightName: 'light', darkName: 'dark',
   };
 }
@@ -237,6 +239,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 function rebuild() {
   const mode = radio('mode');
+  $('phoneBox').hidden = !$('phoneOn').checked;
+  $('phoneLine').placeholder = $('phone').value.trim() || '+1 415 555 0123';
   $('siteBox').hidden = mode === 'own'; $('pageBox').hidden = mode !== 'page'; $('ownBox').hidden = mode !== 'own';
   $('modeHint').textContent = MODE_HINTS[mode];
   $('pageName').placeholder = autoPageName();
@@ -484,7 +488,7 @@ $('person').addEventListener('change', () => {
 });
 $('newPerson').onclick = () => {
   storeCurrent();
-  const p = { id: newId(), mode: radio('mode') }; PERSON_IDS.forEach(k => p[k] = '');
+  const p = { id: newId(), mode: radio('mode') }; PERSON_IDS.forEach(k => p[k] = ''); PERSON_CHECKS.forEach(k => p[k] = false);
   people.push(p); current = p.id; writePerson(p); renderPeople();
   $('sampleNote').hidden = true; rebuild(); $('name').focus();
 };

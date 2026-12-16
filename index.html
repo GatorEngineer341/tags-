@@ -171,6 +171,12 @@ a.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;
     </div>
     <label for="tagName">Name on the tag</label>
     <input type="text" id="tagName" value="S. RIVERA">
+    <label class="check"><input type="checkbox" id="phoneOn"> Print the phone number on the tag</label>
+    <div id="phoneBox" hidden>
+      <label for="phoneLine">Phone line</label>
+      <input type="text" id="phoneLine">
+      <p class="hint">For finders who can't scan. It goes in a band along the bottom, so the tag is 9 mm taller. Anyone who sees the bag can read it.</p>
+    </div>
     <p class="msg warn" id="textMsg" hidden></p>
     <label>Text and icon</label>
     <div class="seg" role="radiogroup" aria-label="Text style">
