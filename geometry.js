@@ -225,8 +225,9 @@ const TagGeo = (() => {
     // The tap symbol grows and shrinks with the printed QR code: 12 mm beside a 32 mm code.
     const iconSize = 12 * o.qrSize / 32, iconHalf = 0.46 * iconSize;       // arcs reach 0.46 of its size up and down
     const capTop = Math.max(5.5 * baseH / 55, prof.minStroke / THIN.bold), capBot = Math.max(4 * baseH / 55, prof.minStroke / THIN.bold);
-    const gap = 2.2 * baseH / 55;
     const nameY = band + baseH * nameFrac, groupLo0 = nameY + nameCap / 2 + 3.5, groupHi0 = band + baseH - 3;
+    // space above and below the tap symbol: 3.4 mm on a standard tag, less only if the room runs out
+    const gap = Math.max(1.5, Math.min(3.4 * baseH / 55, (groupHi0 - groupLo0 - capBot - 2 * iconHalf - capTop) / 2));
     const groupH = capBot + gap + 2 * iconHalf + gap + capTop;
     const groupLo = (groupLo0 + groupHi0) / 2 - groupH / 2;
     const bottomY = groupLo + capBot / 2, iconY = groupLo + capBot + gap + iconHalf, topY = iconY + iconHalf + gap + capTop / 2;
