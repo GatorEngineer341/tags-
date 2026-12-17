@@ -201,75 +201,63 @@ const TagGeo = (() => {
     let slotW = loopStrap ? 7 : 5, slotLen = Math.max(22, (o.strapOn ? o.strapW : 14) + 8);
     if (source === 'cable') { slotW = o.cableHole || 6; slotLen = slotW; }
     if (source === 'other') { slotW = 5; slotLen = Math.max(10, (o.otherW || 16) + 2); }
-    const slotX = 5;
-    // Quiet zone: scanners need a blank margin of at least 4 squares around the code,
-    // clear of the strap slot (a see-through hole) and of the lettering.
-    const quiet = Math.max(5, 4 * qf.module + 0.5);
-    const qrX = slotX + slotW + quiet, textW = 41;
-    const W = qrX + o.qrSize + quiet + textW + 2;
-    // Optional phone number along the bottom edge, from the strap hole to the right side,
-    // below the QR's 4-square blank margin, in space the tag already has.
-    const phone = (o.phoneLine || '').trim(), edge = 2;
-    const baseH = Math.max(o.qrSize + Math.max(23, 8 * qf.module + 2), slotLen + 16, 50);
-    const phoneCap = Math.max(prof.minStroke / THIN.bold, 3.5);                // digits at least 3.5 mm tall
-    const nameCap = Math.max(4 * baseH / 55, prof.minStroke / THIN[prof.nameFont]);
-    const phoneTop0 = (baseH - o.qrSize) / 2 - 4 * qf.module - 0.3;          // highest the digits may reach: clear of the QR's margin
-
-    // Right-hand column: IF FOUND, the tap symbol and TAP OR SCAN sit together as one group.
-    // The top of IF FOUND lines up with the top edge of the QR code and the rest hangs below
-    // it, evenly spaced. The name sits below the group (midway between it and the phone number
-    // when that's shown). The NFC pocket stays centred under the tap symbol.
-    // The tap symbol grows and shrinks with the printed QR code: 12 mm beside a 32 mm code.
-    const iconSize = 12 * o.qrSize / 32, iconHalf = 0.46 * iconSize;         // arcs reach 0.46 of its size up and down
-    const capTop = Math.max(5.5 * baseH / 55, prof.minStroke / THIN.bold), capBot = Math.max(4 * baseH / 55, prof.minStroke / THIN.bold);
-    const topText = (o.top || '').trim();
-    // the real height of IF FOUND's capitals, in case a long top line was shrunk to fit
-    const capTopReal = !topText ? 0 : (() => { const w = textWidth(fonts.bold, topText, capTop); return w > 38 ? capTop * 38 / w : capTop; })();
-    const nSym = topText ? 2 : 1, MIN = 2;                                    // spaces around the symbol; smallest gap allowed
-    // Height of the digits and the space left for the column, for a tag grown by b (0 normally).
-    const digitTop = b => edge + Math.min(4.2, b + phoneTop0 - edge);
-    const avail = b => (b + baseH / 2 + o.qrSize / 2) - capTopReal - 2 * iconHalf - capBot
-      - (phone ? nameCap + digitTop(b) : (b + baseH * 0.136 + nameCap / 2));
-    // Grow the tag only if it must: for the digits' height, or to keep every gap at least 2 mm.
-    let band = 0;
-    if (phone) {
-      band = Math.max(0, Math.ceil((edge + phoneCap - phoneTop0) * 2) / 2);
-      while (avail(band) < nSym * MIN + 2 * MIN && band < 30) band += 0.5;
-    }
-    const Ht = baseH + band, midY = band + baseH / 2;
-    const tcx = qrX + o.qrSize + quiet + textW / 2;
-    const qrTop = band + baseH / 2 + o.qrSize / 2;
-    const phoneTop = phone ? digitTop(band) : null;
-    // space around the tap symbol: 3.4 mm on a standard tag, less only if the room runs out
-    const room = avail(band) - (phone ? 2 * MIN : 2.5);
-    const gap = Math.max(1.2, Math.min(3.4 * baseH / 55, room / nSym));
-    const topY = qrTop - capTopReal / 2;
-    const iconY = qrTop - capTopReal - (topText ? gap : 0) - iconHalf;
-    const bottomY = iconY - iconHalf - gap - capBot / 2;
-    // The name sits close under TAP OR SCAN (2.4 mm on a standard tag); any extra space goes
-    // below it, keeping at least 2 mm above the phone number when that's shown.
-    const tapBottom = bottomY - capBot / 2, floorY = phone ? phoneTop : edge + 1;
-    const nameGap = Math.max(Math.min(2.4 * baseH / 55, tapBottom - floorY - nameCap - MIN), Math.min(MIN, (tapBottom - floorY - nameCap) / 2));
-    const nameY = tapBottom - nameGap - nameCap / 2;
+    // ---- Portrait layout: everything stacked down the middle, so the tag reads upright as it
+    // hangs from the strap opening at the top. From the top: opening, IF FOUND, QR code, tap
+    // symbol, SCAN OR TAP, name, phone number. Sizes are fixed (not stretched with the tag)
+    // and never below what the nozzle can draw; long lines shrink to fit the width.
+    const quiet = Math.max(5, 4 * qf.module + 0.5);                        // the QR's blank margin: 4 squares
+    const qGap = 4 * qf.module + 0.7;                                       // text kept this far from the code
+    const phone = (o.phoneLine || '').trim();
+    const W = Math.max(56, o.qrSize + 2 * quiet + 6, slotLen + 16), cx = W / 2, maxW = W - 8;
+    const minBold = prof.minStroke / THIN.bold, minName = prof.minStroke / THIN[prof.nameFont];
+    const fit = (font, str, cap) => { if (!str) return 0; const w = textWidth(font, str, cap); return w > maxW ? cap * maxW / w : cap; };
+    const iconSize = 12 * o.qrSize / 32, iconHalf = 0.46 * iconSize;      // the tap symbol grows with the QR code
+    const topText = (o.top || '').trim(), wordsText = (o.bottom || '').trim(), nameText = (o.name || '').trim();
+    const capTop = Math.max(6, minBold), capWords = Math.max(4.5, minBold), capName = Math.max(4, minName), capPhone = Math.max(4.2, minBold);
+    const topMargin = 4, openH = slotW, openCy = topMargin + openH / 2;    // plastic above the opening, then the opening
+    let y = topMargin + openH + 3.5;                                          // y runs down from the top edge here
+    let topYd = 0, wordsYd = 0, nameYd = 0, phoneYd = 0, c;
+    if (topText) { c = fit(fonts.bold, topText, capTop); topYd = y + c / 2; y += c + qGap; } else y += 1;
+    const qrTopD = y; y += o.qrSize + qGap;
+    const iconYd = y + iconHalf; y += 2 * iconHalf + 3.2;
+    if (wordsText) { c = fit(fonts.bold, wordsText, capWords); wordsYd = y + c / 2; y += c + 2.6; }
+    if (nameText) { c = fit(fonts[prof.nameFont], nameText, capName); nameYd = y + c / 2; y += c + 3; }
+    if (phone) { c = fit(fonts.bold, phone, capPhone); phoneYd = y + c / 2; y += c + 3; }
+    const Ht = Math.max(y + 0.2, iconYd + H.nfcD / 2 + 1.5);                // the NFC pocket must fit too
+    const Y = d => Ht - d;                                                  // to model coordinates (y up)
+    const holeX = cx, holeY = Y(openCy), iconY = Y(iconYd);
 
     const outline = [P(roundRect(0, 0, W, Ht, 6))];
-    const sl = [], r = slotW / 2, y0 = midY - slotLen / 2 + r, y1 = midY + slotLen / 2 - r;
-    for (let k = 0; k <= 16; k++) { const a = Math.PI * k / 16; sl.push([slotX + r + r * Math.cos(a), y1 + r * Math.sin(a)]); }
-    for (let k = 16; k <= 32; k++) { const a = Math.PI * k / 16; sl.push([slotX + r + r * Math.cos(a), y0 + r * Math.sin(a)]); }
+    // strap opening: round hole for a cable, or a horizontal slot for a strap
+    const sl = [], r = slotW / 2, x0 = cx - slotLen / 2 + r, x1 = cx + slotLen / 2 - r;
+    for (let k = 0; k <= 16; k++) { const a = Math.PI / 2 + Math.PI * k / 16; sl.push([x0 + r * Math.cos(a), holeY + r * Math.sin(a)]); }
+    for (let k = 0; k <= 16; k++) { const a = -Math.PI / 2 + Math.PI * k / 16; sl.push([x1 + r * Math.cos(a), holeY + r * Math.sin(a)]); }
     const slot = [P(sl)];
-    const pocket = [P(circle(tcx, iconY, H.nfcD / 2))];
+    const pocket = [P(circle(cx, iconY, H.nfcD / 2))];
 
-    const qr = qrPaths(o.qr, qrX, midY - o.qrSize / 2, o.qrSize);
+    const qr = qrPaths(o.qr, cx - o.qrSize / 2, Y(qrTopD) - o.qrSize, o.qrSize);
     const words = union([
-      ...textRings(fonts.bold, o.top, tcx, topY, 5.5 * baseH / 55, 38, tTop),
-      ...nfcIcon(tcx, iconY, iconSize),
-      ...textRings(fonts.bold, o.bottom, tcx, bottomY, 4 * baseH / 55, 38, tBot),
-      ...textRings(fonts[prof.nameFont], o.name, tcx, nameY, 4 * baseH / 55, 38, tName),
-      ...(phone ? (() => {
-        const x0 = slotX + slotW + 1.5, x1 = W - 4;                        // from the strap hole to the right side
-        return textRings(fonts.bold, phone, (x0 + x1) / 2, (phoneTop + edge) / 2, phoneTop - edge, x1 - x0, tPhone);
-      })() : []),
+      ...(topText ? textRings(fonts.bold, topText, cx, Y(topYd), capTop, maxW, tTop) : []),
+      ...nfcIcon(cx, iconY, iconSize),
+      ...(wordsText ? textRings(fonts.bold, wordsText, cx, Y(wordsYd), capWords, maxW, tBot) : []),
+      ...(nameText ? textRings(fonts[prof.nameFont], nameText, cx, Y(nameYd), capName, maxW, tName) : []),
+      ...(phone ? textRings(fonts.bold, phone, cx, Y(phoneYd), capPhone, maxW, tPhone) : []),
     ]);
+
+    // ---- Optional lettering on the back: cut 0.6 mm into the back face, mirrored so it reads
+    // the right way round from behind, centred in the space below the opening.
+    const backLines = (o.backLines || []).map(l => (l || '').trim()).filter(Boolean).slice(0, 6);
+    const backDepth = 0.6, tBack = txt('bold');
+    let backD = [];
+    if (backLines.length) {
+      const caps = backLines.map(l => fit(fonts.bold, l, Math.max(5, minBold))), gapB = 3;
+      const blockH = caps.reduce((a2, b2) => a2 + b2, 0) + gapB * (caps.length - 1);
+      let yb = (topMargin + openH + Ht) / 2 - blockH / 2;
+      const rings = [];
+      backLines.forEach((l, i) => { rings.push(...textRings(fonts.bold, l, cx, Y(yb + caps[i] / 2), Math.max(5, minBold), maxW, tBack)); yb += caps[i] + gapB; });
+      const Wi0 = Math.round(W * S);
+      backD = union(union(rings).map(pth => pth.map(pt => ({ X: Wi0 - pt.X, Y: pt.Y }))));
+    }
     const insetD = [], raisedD = [];
     (o.qrStyle === 'inset' ? insetD : raisedD).push(...qr);
     (o.textStyle === 'inset' ? insetD : raisedD).push(...words);
@@ -278,8 +266,10 @@ const TagGeo = (() => {
 
     // Layers of the body, bottom to top
     const base = minus(outline, slot), L = [];
-    if (o.pocket) L.push({ z0: 0, z1: Hn.pocketBot, paths: base }, { z0: Hn.pocketBot, z1: Hn.pocketTop, paths: minus(base, pocket) }, { z0: Hn.pocketTop, z1: floor, paths: base });
-    else L.push({ z0: 0, z1: floor, paths: base });
+    const z0 = backD.length ? backDepth : 0;
+    if (backD.length) L.push({ z0: 0, z1: backDepth, paths: minus(base, backD) });   // back lettering, cut into the back face
+    if (o.pocket) L.push({ z0, z1: Hn.pocketBot, paths: base }, { z0: Hn.pocketBot, z1: Hn.pocketTop, paths: minus(base, pocket) }, { z0: Hn.pocketTop, z1: floor, paths: base });
+    else L.push({ z0, z1: floor, paths: base });
     if (anyInset) L.push({ z0: floor, z1: Hn.T, paths: minus(base, insetD) });
     const raisedL = anyRaised ? { z0: Hn.T, z1: Hn.T + Hn.raise, paths: union(raisedD) } : null;
 
@@ -287,6 +277,7 @@ const TagGeo = (() => {
     const shells = L.map(l => ({ z0: l.z0, z1: l.z1, tris: prism(region(l.paths), l.z0, l.z1, []) }));
     const raised = raisedL ? prism(region(raisedL.paths), raisedL.z0, raisedL.z1, []) : [];
     const inlay = anyInset ? prism(region(insetD), floor, Hn.T, []) : [];
+    const backInlay = backD.length ? prism(region(backD), 0, backDepth, []) : [];   // multi-colour: back lettering filled
     // Export: fused solids
     // Face down: the same tag turned over (a 180 degree turn about the long edge), so the
     // export lies front-down yet reads the right way round once the print is flipped.
@@ -296,8 +287,8 @@ const TagGeo = (() => {
     const exportSingle = () => faceDown ? solid(flip(L)) : solid(raisedL ? [...L, raisedL] : L);   // single nozzle: everything in one solid
     const exportBody = () => faceDown ? solid(flip(L)) : solid(L);                                  // multi-colour: body ...
     const exportColour = () => faceDown                                                             // ... plus the colour part
-      ? prism(region(mirror(union(insetD))), 0, Hn.inset, [])
-      : [...raised, ...inlay];
+      ? [...prism(region(mirror(union(insetD))), 0, Hn.inset, []), ...(backD.length ? prism(region(mirror(backD)), Hn.T - backDepth, Hn.T, []) : [])]
+      : [...raised, ...inlay, ...backInlay];
 
     const lh = Hn.layer, z = v => (Math.round(v * 100) / 100).toFixed(1);
     const light = o.lightName, dark = o.darkName;
@@ -326,9 +317,9 @@ const TagGeo = (() => {
       if (o.pocket) steps.push(`Pause at layer Z = ${z(Hn.pocketTop + lh)} mm: press the NFC sticker into the round pocket, then resume.`);
     }
 
-    const textLines = [...tTop.lines, ...tBot.lines, ...tName.lines, ...tPhone.lines];
+    const textLines = [...tTop.lines, ...tBot.lines, ...tName.lines, ...tPhone.lines, ...tBack.lines];
     return { W, Ht, shells, raised, inlay, exportSingle, exportBody, exportColour, floor, anyInset, anyRaised, steps, slotLen,
-             pocketAt: [tcx, iconY], iconSize, slotW, slotLen, slotX, slotY: midY, source, band, layout: { qrTop, topY, capTopReal, iconY, iconHalf, gap, bottomY, capBot, nameY, nameCap, phoneTop: phone ? phoneTop : null }, heights: Hn, prof, qr: qf, quiet, textLines, faceDown };
+             pocketAt: [cx, iconY], iconSize, slotW, slotLen, holeAt: [holeX, holeY], qrBox: [cx - o.qrSize / 2, Y(qrTopD) - o.qrSize, cx + o.qrSize / 2, Y(qrTopD)], source, backInlay, hasBack: backD.length > 0, portrait: true, heights: Hn, prof, qr: qf, quiet, textLines, faceDown };
   }
 
   // ---- TPU straps -------------------------------------------------------------

@@ -32,7 +32,7 @@ label{display:block;font-size:14px;font-weight:600;margin:14px 0 4px}
 h2+label,.sample+label{margin-top:0}
 .hint{font-size:13px;color:var(--muted);margin:4px 0 0}
 .sample{font-size:13px;color:var(--muted);margin:-4px 0 10px}
-input[type=text],input[type=tel],input[type=email],input[type=url]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea,input[type=text],input[type=tel],input[type=email],input[type=url]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
 input:focus-visible,button:focus-visible,.seg input:focus-visible+span{outline:3px solid var(--focus,var(--sign));outline-offset:2px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
 .seg{display:flex;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden}
@@ -167,7 +167,7 @@ a.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;
     <p class="hint" id="orientHint"></p>
     <div class="row">
       <div><label for="top">Top line</label><input type="text" id="top" value="IF FOUND"></div>
-      <div><label for="bottom">Bottom line</label><input type="text" id="bottom" value="TAP OR SCAN"></div>
+      <div><label for="bottom">Bottom line</label><input type="text" id="bottom" value="SCAN OR TAP"></div>
     </div>
     <label for="tagName">Name on the tag</label>
     <input type="text" id="tagName" value="S. RIVERA">
@@ -175,7 +175,13 @@ a.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;
     <div id="phoneBox" hidden>
       <label for="phoneLine">Phone line</label>
       <input type="text" id="phoneLine">
-      <p class="hint">For finders who can't scan. It runs along the bottom edge, under the QR code, in space the tag already has (the name moves up a little). Anyone who sees the bag can read it.</p>
+      <p class="hint">For finders who can't scan. It goes at the bottom of the tag, under the name. Anyone who sees the bag can read it.</p>
+    </div>
+    <label class="check"><input type="checkbox" id="backOn"> Lettering on the back</label>
+    <div id="backBox" hidden>
+      <label for="backText">Back lines (one per line)</label>
+      <textarea id="backText" rows="4"></textarea>
+      <p class="hint">Cut 0.6 mm into the back and mirrored, so it reads the right way from behind, in case the tag flips over. On one colour it reads by its shadow; on a multi-colour printer it's filled with the ink colour.</p>
     </div>
     <p class="msg warn" id="textMsg" hidden></p>
     <label>Text and icon</label>

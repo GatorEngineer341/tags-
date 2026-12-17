@@ -6,8 +6,8 @@ const KEY = 'luggage-tag-maker.v1';
 const TEXT_IDS = ['base','top','bottom','qrSize','cTag','cInk','strapL','strapW','cStrap','cableHole','otherW'];
 const CHECK_IDS = ['pocket'];
 const RADIOS = ['textStyle','qrStyle','printer','nozzle','orient','strapType','strapSource'];
-const PERSON_IDS = ['name','phone','wa','email','reward','fallback','bag','tagName','own','pageName','phoneLine'];
-const PERSON_CHECKS = ['phoneOn'];
+const PERSON_IDS = ['name','phone','wa','email','reward','fallback','bag','tagName','own','pageName','phoneLine','backText'];
+const PERSON_CHECKS = ['phoneOn','backOn'];
 const radio = n => form.querySelector(`input[name=${n}]:checked`).value;
 
 // ---------- people ----------
@@ -45,6 +45,7 @@ function load() {
   TEXT_IDS.forEach(id => { if (s[id] != null) $(id).value = s[id]; });
   CHECK_IDS.forEach(id => { if (s[id] != null) $(id).checked = s[id]; });
   RADIOS.forEach(n => { const r = form.querySelector(`input[name=${n}][value="${s[n]}"]`); if (r) r.checked = true; });
+  if ($('bottom').value.trim().toUpperCase() === 'TAP OR SCAN') $('bottom').value = 'SCAN OR TAP';   // the default changed
   if (Array.isArray(s.people) && s.people.length) {
     people = s.people; current = people.some(p => p.id === s.current) ? s.current : people[0].id;
     writePerson(people.find(p => p.id === current));
@@ -134,6 +135,9 @@ function makeLink() {
   return { url: base + h, qrText: TagLink.compactUrl(base) + h, real };
 }
 
+// Back lettering: the lines typed, or by default "IF FOUND, / PLEASE CALL / number / name"
+const defaultBack = () => ['IF FOUND,', 'PLEASE CALL', ($('phone').value || '').trim(), ($('tagName').value || '').trim()].filter(Boolean);
+const backLines = () => { const t = ($('backText').value || '').split('\n').map(l => l.trim()).filter(Boolean); return t.length ? t : defaultBack(); };
 const qrMatrix = url => TagLink.matrix(url);
 // On-screen QR code for test scans: whole pixels per square, a full 4-square blank margin,
 // drawn sharp on high-density screens.
@@ -210,15 +214,19 @@ function show3D(tag, strap, o) {
   }
   if (tag.raised.length) group.add(meshOf(tag.raised, dark, cx, cy));
   if (tag.inlay.length && o.printer === 'multi') group.add(meshOf(tag.inlay, dark, cx, cy));
+  if (tag.backInlay && tag.backInlay.length && o.printer === 'multi') group.add(meshOf(tag.backInlay, dark, cx, cy));
   if (strap) group.add(meshOf(strap.tris, $('cStrap').value, -strap.L / 2, cy - strap.w / 2 - 14));
   if (tag.source === 'cable') {
-    // preview only: a steel loop through the hole and round the tag's edge, with its screw barrel
-    const R = 28, hx = cx + tag.slotX + tag.slotW / 2, hy = cy + tag.slotY, hz = tag.heights.T / 2;
+    // preview only: a steel loop through the hole at the top and over the tag's top edge, with its screw barrel
+    const R = 22, hx = cx + tag.holeAt[0], hy = cy + tag.holeAt[1], hz = tag.heights.T / 2;
     const steel = new THREE.MeshStandardMaterial({ color: 0xb4bcc4, metalness: 0.3, roughness: 0.4 });
     const ring = new THREE.Mesh(new THREE.TorusGeometry(R, 1, 12, 96), steel);
-    ring.rotation.x = Math.PI / 2; ring.position.set(hx - R, hy, hz); group.add(ring);
+    // turned about 50 degrees around the hole so it reads as a loop from the front
+    const turn = 0.9;
+    ring.rotation.y = turn; ring.position.set(hx, hy + R, hz); group.add(ring);
     const barrel = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 11, 24), steel.clone());
-    barrel.rotation.z = Math.PI / 2; barrel.position.set(hx - R, hy, hz + R); group.add(barrel);
+    barrel.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.cos(turn), 0, -Math.sin(turn)));
+    barrel.position.set(hx, hy + 2 * R, hz); group.add(barrel);
   }
   three.box = new THREE.Box3().setFromObject(group);
   if (!three.moved) fit();
@@ -230,7 +238,7 @@ function options(qr) {
   return {
     qr: qr.m, qrSize: +$('qrSize').value, qrStyle: radio('qrStyle'), textStyle: radio('textStyle'),
     top: $('top').value, bottom: $('bottom').value, name: $('tagName').value, pocket: $('pocket').checked,
-    phoneLine: $('phoneOn').checked ? ($('phoneLine').value.trim() || $('phone').value.trim()) : '', printer: radio('printer'), nozzle: radio('nozzle'), orient: radio('orient'), strapSource: radio('strapSource'), strapOn: radio('strapSource') === 'tpu', cableHole: +$('cableHole').value, otherW: +$('otherW').value, strapW: +$('strapW').value, strapL: +$('strapL').value, strapT: 2, strapType: radio('strapType'),
+    backLines: $('backOn').checked ? backLines() : [], phoneLine: $('phoneOn').checked ? ($('phoneLine').value.trim() || $('phone').value.trim()) : '', printer: radio('printer'), nozzle: radio('nozzle'), orient: radio('orient'), strapSource: radio('strapSource'), strapOn: radio('strapSource') === 'tpu', cableHole: +$('cableHole').value, otherW: +$('otherW').value, strapW: +$('strapW').value, strapL: +$('strapL').value, strapT: 2, strapType: radio('strapType'),
     lightName: 'light', darkName: 'dark',
   };
 }
@@ -240,6 +248,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 function rebuild() {
   const mode = radio('mode');
   $('phoneBox').hidden = !$('phoneOn').checked;
+  $('backBox').hidden = !$('backOn').checked;
+  $('backText').placeholder = defaultBack().join('\n');
   $('phoneLine').placeholder = $('phone').value.trim() || '+1 415 555 0123';
   $('siteBox').hidden = mode === 'own'; $('pageBox').hidden = mode !== 'page'; $('ownBox').hidden = mode !== 'own';
   $('modeHint').textContent = MODE_HINTS[mode];
@@ -328,7 +338,7 @@ function rebuild() {
   let fit = null;
   if (strap && strap.type === 'loop') {
     const T = tag.heights.T + (tag.anyRaised ? tag.heights.raise : 0);
-    fit = TagGeo.loopFit(strap.around, tag.Ht, T);
+    fit = TagGeo.loopFit(strap.around, Math.min(tag.W, tag.Ht), T);   // the tag passes through the loop end-first
     fit.slotOk = tag.slotW >= strap.fold + 0.5;
   }
   const short = fit && fit.handle < 90;

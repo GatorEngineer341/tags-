@@ -22,10 +22,14 @@ The owner's details are packed into the link itself, after the `#`:
 - Nothing is stored anywhere, so each tag carries its own details, and you can make tags for other people from the same app.
 - To change the details later, print a new tag or rewrite the NFC sticker. To be able to change them without that, choose **My own link** instead, and host the downloaded `finder-page.html` wherever you like.
 
-## Phone number on the tag
-Tick **Print the phone number on the tag** (Tag section) for finders who can't or won't scan. The number runs along the bottom edge, from the strap hole to the right side, below the QR code's blank margin. IF FOUND, the tap symbol and TAP OR SCAN sit together as one group, with the top of IF FOUND level with the top of the QR code, and the name sits close under TAP OR SCAN, with at least 2 mm above the number. So it fits in space the tag already has: at the default QR size the tag stays the same size and the digits are 4.2 mm tall. Only at the largest QR sizes does the tag grow, by at most about 1 mm, to keep the digits at least 3.5 mm tall.
+## Tag layout
+The tag is **portrait**, so it reads upright as it hangs. From the top: the strap opening (a round hole for a steel cable, or a slot for a strap), **IF FOUND**, the **QR code** with its 4-square blank margin, the **tap symbol** (the NFC sticker sits right under it), **SCAN OR TAP**, the **name**, and optionally the **phone number**. At the default size it's 56 mm wide and about 91 mm tall, or 98 mm with the phone number. Larger QR codes make it a little wider and taller. Lettering never prints thinner than the nozzle can draw; long lines shrink to fit the width, and the app warns if that makes them too thin.
 
-The text defaults to the phone number you entered and can be edited (for example "CALL +1 415 555 0123"). It's saved per person, follows the raised/inset and face-up/face-down choices, and gets the same stroke-thickness check as the other lettering. Anyone who sees the bag can read it.
+## Phone number on the tag
+Tick **Print the phone number on the tag** (Tag section) for finders who can't or won't scan. It prints large and bold at the bottom of the tag, under the name. The text defaults to the phone number you entered and can be edited (for example "CALL +1 415 555 0123"). It's saved per person and follows the raised/inset and face-up/face-down choices. Anyone who sees the bag can read it.
+
+## Lettering on the back
+Tick **Lettering on the back** to cut a few lines into the back of the tag, in case it flips over. By default: "IF FOUND, / PLEASE CALL / the number / the name on the tag"; type your own lines to change it. It's cut 0.6 mm deep and mirrored in the file, so it reads the right way round from behind, face up or face down. On a single-colour print it reads by its shadow; on a multi-colour printer it's filled with the ink colour (part of the colour file).
 
 ## People and their pages
 **Saved people.** The **Person** picker at the top of the Owner section keeps a list of people. Each one has their own details, tag text and link type, saved in your browser as you type. Use **New** to add someone and **Delete** to remove them. Tag design and strap settings are shared. The list lives only in that browser on that device.
