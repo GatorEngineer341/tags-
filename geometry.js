@@ -208,29 +208,45 @@ const TagGeo = (() => {
     const qrX = slotX + slotW + quiet, textW = 41;
     const W = qrX + o.qrSize + quiet + textW + 2;
     // Optional phone number along the bottom edge, from the strap hole to the right side,
-    // below the QR's 4-square blank margin. The name line moves up a little to make room, so
-    // the number fits in space the tag already has; the tag only grows if it must, by the
-    // shortfall, to keep the digits at least 3.5 mm tall.
+    // below the QR's 4-square blank margin, in space the tag already has.
     const phone = (o.phoneLine || '').trim(), edge = 2;
     const baseH = Math.max(o.qrSize + Math.max(23, 8 * qf.module + 2), slotLen + 16, 50);
-    const phoneCap = Math.max(prof.minStroke / THIN.bold, 3.5);
-    const nameFrac = phone ? 0.215 : 0.136, nameCap = Math.max(3.5 * baseH / 55, prof.minStroke / THIN[prof.nameFont]);
-    const phoneTop0 = Math.min((baseH - o.qrSize) / 2 - 4 * qf.module - 0.3, baseH * nameFrac - nameCap / 2 - 1);
-    const band = phone ? Math.max(0, Math.ceil((edge + phoneCap - phoneTop0) * 2) / 2) : 0;
+    const phoneCap = Math.max(prof.minStroke / THIN.bold, 3.5);                // digits at least 3.5 mm tall
+    const nameCap = Math.max(3.5 * baseH / 55, prof.minStroke / THIN[prof.nameFont]);
+    const phoneTop0 = (baseH - o.qrSize) / 2 - 4 * qf.module - 0.3;          // highest the digits may reach: clear of the QR's margin
+
+    // Right-hand column: IF FOUND, the tap symbol and TAP OR SCAN sit together as one group.
+    // The top of IF FOUND lines up with the top edge of the QR code and the rest hangs below
+    // it, evenly spaced. The name sits below the group (midway between it and the phone number
+    // when that's shown). The NFC pocket stays centred under the tap symbol.
+    // The tap symbol grows and shrinks with the printed QR code: 12 mm beside a 32 mm code.
+    const iconSize = 12 * o.qrSize / 32, iconHalf = 0.46 * iconSize;         // arcs reach 0.46 of its size up and down
+    const capTop = Math.max(5.5 * baseH / 55, prof.minStroke / THIN.bold), capBot = Math.max(4 * baseH / 55, prof.minStroke / THIN.bold);
+    const topText = (o.top || '').trim();
+    // the real height of IF FOUND's capitals, in case a long top line was shrunk to fit
+    const capTopReal = !topText ? 0 : (() => { const w = textWidth(fonts.bold, topText, capTop); return w > 38 ? capTop * 38 / w : capTop; })();
+    const nSym = topText ? 2 : 1, MIN = 2;                                    // spaces around the symbol; smallest gap allowed
+    // Height of the digits and the space left for the column, for a tag grown by b (0 normally).
+    const digitTop = b => edge + Math.min(4.2, b + phoneTop0 - edge);
+    const avail = b => (b + baseH / 2 + o.qrSize / 2) - capTopReal - 2 * iconHalf - capBot
+      - (phone ? nameCap + digitTop(b) : (b + baseH * 0.136 + nameCap / 2));
+    // Grow the tag only if it must: for the digits' height, or to keep every gap at least 2 mm.
+    let band = 0;
+    if (phone) {
+      band = Math.max(0, Math.ceil((edge + phoneCap - phoneTop0) * 2) / 2);
+      while (avail(band) < nSym * MIN + 2 * MIN && band < 30) band += 0.5;
+    }
     const Ht = baseH + band, midY = band + baseH / 2;
     const tcx = qrX + o.qrSize + quiet + textW / 2;
-    // Right-hand column: IF FOUND, the tap symbol and TAP OR SCAN sit together as one group,
-    // evenly spaced, centred in the space above the name. That keeps a clear gap between
-    // TAP OR SCAN and the name. The NFC pocket stays centred under the tap symbol.
-    // The tap symbol grows and shrinks with the printed QR code: 12 mm beside a 32 mm code.
-    const iconSize = 12 * o.qrSize / 32, iconHalf = 0.46 * iconSize;       // arcs reach 0.46 of its size up and down
-    const capTop = Math.max(5.5 * baseH / 55, prof.minStroke / THIN.bold), capBot = Math.max(4 * baseH / 55, prof.minStroke / THIN.bold);
-    const nameY = band + baseH * nameFrac, groupLo0 = nameY + nameCap / 2 + 3.5, groupHi0 = band + baseH - 3;
-    // space above and below the tap symbol: 3.4 mm on a standard tag, less only if the room runs out
-    const gap = Math.max(1.5, Math.min(3.4 * baseH / 55, (groupHi0 - groupLo0 - capBot - 2 * iconHalf - capTop) / 2));
-    const groupH = capBot + gap + 2 * iconHalf + gap + capTop;
-    const groupLo = (groupLo0 + groupHi0) / 2 - groupH / 2;
-    const bottomY = groupLo + capBot / 2, iconY = groupLo + capBot + gap + iconHalf, topY = iconY + iconHalf + gap + capTop / 2;
+    const qrTop = band + baseH / 2 + o.qrSize / 2;
+    const phoneTop = phone ? digitTop(band) : null;
+    // space around the tap symbol: 3.4 mm on a standard tag, less only if the room runs out
+    const room = avail(band) - (phone ? 2 * MIN : 2.5);
+    const gap = Math.max(1.2, Math.min(3.4 * baseH / 55, room / nSym));
+    const topY = qrTop - capTopReal / 2;
+    const iconY = qrTop - capTopReal - (topText ? gap : 0) - iconHalf;
+    const bottomY = iconY - iconHalf - gap - capBot / 2;
+    const nameY = phone ? (bottomY - capBot / 2 + phoneTop) / 2 : band + baseH * 0.136;
 
     const outline = [P(roundRect(0, 0, W, Ht, 6))];
     const sl = [], r = slotW / 2, y0 = midY - slotLen / 2 + r, y1 = midY + slotLen / 2 - r;
@@ -246,8 +262,8 @@ const TagGeo = (() => {
       ...textRings(fonts.bold, o.bottom, tcx, bottomY, 4 * baseH / 55, 38, tBot),
       ...textRings(fonts[prof.nameFont], o.name, tcx, nameY, 3.5 * baseH / 55, 38, tName),
       ...(phone ? (() => {
-        const top = band + phoneTop0, x0 = slotX + slotW + 1.5, x1 = W - 4;
-        return textRings(fonts.bold, phone, (x0 + x1) / 2, (top + edge) / 2, Math.min(4.2, top - edge), x1 - x0, tPhone);
+        const x0 = slotX + slotW + 1.5, x1 = W - 4;                        // from the strap hole to the right side
+        return textRings(fonts.bold, phone, (x0 + x1) / 2, (phoneTop + edge) / 2, phoneTop - edge, x1 - x0, tPhone);
       })() : []),
     ]);
     const insetD = [], raisedD = [];
@@ -308,7 +324,7 @@ const TagGeo = (() => {
 
     const textLines = [...tTop.lines, ...tBot.lines, ...tName.lines, ...tPhone.lines];
     return { W, Ht, shells, raised, inlay, exportSingle, exportBody, exportColour, floor, anyInset, anyRaised, steps, slotLen,
-             pocketAt: [tcx, iconY], iconSize, slotW, slotLen, slotX, slotY: midY, source, band, heights: Hn, prof, qr: qf, quiet, textLines, faceDown };
+             pocketAt: [tcx, iconY], iconSize, slotW, slotLen, slotX, slotY: midY, source, band, layout: { qrTop, topY, capTopReal, iconY, iconHalf, gap, bottomY, capBot, nameY, nameCap, phoneTop: phone ? phoneTop : null }, heights: Hn, prof, qr: qf, quiet, textLines, faceDown };
   }
 
   // ---- TPU straps -------------------------------------------------------------
