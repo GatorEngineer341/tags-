@@ -246,7 +246,11 @@ const TagGeo = (() => {
     const topY = qrTop - capTopReal / 2;
     const iconY = qrTop - capTopReal - (topText ? gap : 0) - iconHalf;
     const bottomY = iconY - iconHalf - gap - capBot / 2;
-    const nameY = phone ? (bottomY - capBot / 2 + phoneTop) / 2 : band + baseH * 0.136;
+    // The name sits close under TAP OR SCAN (2.4 mm on a standard tag); any extra space goes
+    // below it, keeping at least 2 mm above the phone number when that's shown.
+    const tapBottom = bottomY - capBot / 2, floorY = phone ? phoneTop : edge + 1;
+    const nameGap = Math.max(Math.min(2.4 * baseH / 55, tapBottom - floorY - nameCap - MIN), Math.min(MIN, (tapBottom - floorY - nameCap) / 2));
+    const nameY = tapBottom - nameGap - nameCap / 2;
 
     const outline = [P(roundRect(0, 0, W, Ht, 6))];
     const sl = [], r = slotW / 2, y0 = midY - slotLen / 2 + r, y1 = midY + slotLen / 2 - r;
