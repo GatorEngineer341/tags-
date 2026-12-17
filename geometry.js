@@ -57,10 +57,20 @@ const TagGeo = (() => {
           const a = id(r[i]), b = id(r[(i + 1) % r.length]);
           if (a !== b) edges.push([a, b]);
         }
-      for (const [a, b, c] of cdt2d(pts, edges, { exterior: false, delaunay: false })) {
+      // cdt2d winds every triangle the same way. Read that winding once from the largest
+      // triangle and apply it to all, so zero-area slivers (which close seams along straight
+      // runs of points) are oriented correctly too: their own area can't tell.
+      const tris = cdt2d(pts, edges, { exterior: false, delaunay: false });
+      let best = 0;
+      for (const [a, b, c] of tris) {
         const [ax, ay] = pts[a], [bx, by] = pts[b], [cx, cy] = pts[c];
-        const ccw = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax) > 0;
-        if (ccw === up) out.push(ax, ay, z, bx, by, z, cx, cy, z);
+        const cr = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+        if (Math.abs(cr) > Math.abs(best)) best = cr;
+      }
+      const flip = (best > 0) !== up;
+      for (const [a, b, c] of tris) {
+        const [ax, ay] = pts[a], [bx, by] = pts[b], [cx, cy] = pts[c];
+        if (!flip) out.push(ax, ay, z, bx, by, z, cx, cy, z);
         else out.push(ax, ay, z, cx, cy, z, bx, by, z);
       }
     }
@@ -213,7 +223,7 @@ const TagGeo = (() => {
     const fit = (font, str, cap) => { if (!str) return 0; const w = textWidth(font, str, cap); return w > maxW ? cap * maxW / w : cap; };
     const iconSize = 12 * o.qrSize / 32, iconHalf = 0.46 * iconSize;      // the tap symbol grows with the QR code
     const topText = (o.top || '').trim(), wordsText = (o.bottom || '').trim(), nameText = (o.name || '').trim();
-    const capTop = Math.max(6, minBold), capWords = Math.max(4.5, minBold), capName = Math.max(4, minName), capPhone = Math.max(4.2, minBold);
+    const capTop = Math.max(6, minBold), capWords = Math.max(4.5, minBold), capName = Math.max(4.8, minName), capPhone = Math.max(4.2, minBold);
     const topMargin = 4, openH = slotW, openCy = topMargin + openH / 2;    // plastic above the opening, then the opening
     let y = topMargin + openH + 3.5;                                          // y runs down from the top edge here
     let topYd = 0, wordsYd = 0, nameYd = 0, phoneYd = 0, c;
