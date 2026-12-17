@@ -135,8 +135,9 @@ function makeLink() {
   return { url: base + h, qrText: TagLink.compactUrl(base) + h, real };
 }
 
-// Back lettering: the lines typed, or by default "IF FOUND, / PLEASE CALL / number / name"
-const defaultBack = () => ['IF FOUND,', 'PLEASE CALL', ($('phone').value || '').trim(), ($('tagName').value || '').trim()].filter(Boolean);
+// Back lettering: the lines typed, or by default "IF FOUND, / PLEASE CALL / number"
+// (the name stays on the front only: the back is the fallback if the tag flips over)
+const defaultBack = () => ['IF FOUND,', 'PLEASE CALL', ($('phone').value || '').trim()].filter(Boolean);
 const backLines = () => { const t = ($('backText').value || '').split('\n').map(l => l.trim()).filter(Boolean); return t.length ? t : defaultBack(); };
 const qrMatrix = url => TagLink.matrix(url);
 // On-screen QR code for test scans: whole pixels per square, a full 4-square blank margin,
