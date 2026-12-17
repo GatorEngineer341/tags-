@@ -212,7 +212,7 @@ const TagGeo = (() => {
     const phone = (o.phoneLine || '').trim(), edge = 2;
     const baseH = Math.max(o.qrSize + Math.max(23, 8 * qf.module + 2), slotLen + 16, 50);
     const phoneCap = Math.max(prof.minStroke / THIN.bold, 3.5);                // digits at least 3.5 mm tall
-    const nameCap = Math.max(3.5 * baseH / 55, prof.minStroke / THIN[prof.nameFont]);
+    const nameCap = Math.max(4 * baseH / 55, prof.minStroke / THIN[prof.nameFont]);
     const phoneTop0 = (baseH - o.qrSize) / 2 - 4 * qf.module - 0.3;          // highest the digits may reach: clear of the QR's margin
 
     // Right-hand column: IF FOUND, the tap symbol and TAP OR SCAN sit together as one group.
@@ -264,7 +264,7 @@ const TagGeo = (() => {
       ...textRings(fonts.bold, o.top, tcx, topY, 5.5 * baseH / 55, 38, tTop),
       ...nfcIcon(tcx, iconY, iconSize),
       ...textRings(fonts.bold, o.bottom, tcx, bottomY, 4 * baseH / 55, 38, tBot),
-      ...textRings(fonts[prof.nameFont], o.name, tcx, nameY, 3.5 * baseH / 55, 38, tName),
+      ...textRings(fonts[prof.nameFont], o.name, tcx, nameY, 4 * baseH / 55, 38, tName),
       ...(phone ? (() => {
         const x0 = slotX + slotW + 1.5, x1 = W - 4;                        // from the strap hole to the right side
         return textRings(fonts.bold, phone, (x0 + x1) / 2, (phoneTop + edge) / 2, phoneTop - edge, x1 - x0, tPhone);
