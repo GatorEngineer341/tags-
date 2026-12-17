@@ -114,7 +114,7 @@ const TagGeo = (() => {
     str = (str || '').trim();
     if (!str) return [];
     const minCap = info ? info.minCap : 0;
-    capH = Math.max(capH, minCap);          // start no smaller than the nozzle can draw
+    if (!(info && info.exact)) capH = Math.max(capH, minCap);   // start no smaller than the nozzle can draw
     const upm = font.unitsPerEm, capU = (font.tables.os2 && font.tables.os2.sCapHeight) || upm * 0.7;
     let size = capH * upm / capU;
     let bb = font.getPath(str, 0, 0, size).getBoundingBox();
@@ -226,12 +226,31 @@ const TagGeo = (() => {
     const capTop = Math.max(6, minBold), capWords = Math.max(4.5, minBold), capName = Math.max(4.8, minName), capPhone = Math.max(4.2, minBold);
     const topMargin = 4, openH = slotW, openCy = topMargin + openH / 2;    // plastic above the opening, then the opening
     let y = topMargin + openH + 3.5;                                          // y runs down from the top edge here
-    let topYd = 0, wordsYd = 0, nameYd = 0, phoneYd = 0, c;
+    let topYd = 0, wordsYd = 0, phoneYd = 0, c;
     if (topText) { c = fit(fonts.bold, topText, capTop); topYd = y + c / 2; y += c + qGap; } else y += 1;
     const qrTopD = y; y += o.qrSize + qGap;
     const iconYd = y + iconHalf; y += 2 * iconHalf + 3.2;
     if (wordsText) { c = fit(fonts.bold, wordsText, capWords); wordsYd = y + c / 2; y += c + 2.6; }
-    if (nameText) { c = fit(fonts[prof.nameFont], nameText, capName); nameYd = y + c / 2; y += c + 3; }
+    // The name wraps onto two lines (split at the space that makes them most even) when one
+    // line would have to shrink below 4 mm, or below what the nozzle can draw. A single long
+    // word can't be split, so it shrinks instead.
+    const nameFont = fonts[prof.nameFont], wrapBelow = Math.max(4, minName);
+    let nameLines = nameText ? [nameText] : [];
+    if (nameText && fit(nameFont, nameText, capName) < wrapBelow) {
+      const wordsN = nameText.split(/\s+/);
+      let best = null;
+      for (let i = 1; i < wordsN.length; i++) {
+        const l1 = wordsN.slice(0, i).join(' '), l2 = wordsN.slice(i).join(' ');
+        const worst = Math.max(textWidth(nameFont, l1, capName), textWidth(nameFont, l2, capName));
+        if (!best || worst < best.worst) best = { worst, lines: [l1, l2] };
+      }
+      if (best) nameLines = best.lines;
+    }
+    // two lines share one size (set by the longer line), so they look like a pair
+    const nameCapUsed = nameLines.length > 1 ? Math.min(...nameLines.map(l => fit(nameFont, l, capName))) : capName;
+    if (nameLines.length > 1) tName.exact = true;
+    const nameYds = [];
+    nameLines.forEach((l, i) => { c = fit(nameFont, l, nameCapUsed); nameYds.push(y + c / 2); y += c + (i < nameLines.length - 1 ? 2 : 3); });
     if (phone) { c = fit(fonts.bold, phone, capPhone); phoneYd = y + c / 2; y += c + 3; }
     const Ht = Math.max(y + 0.2, iconYd + H.nfcD / 2 + 1.5);                // the NFC pocket must fit too
     const Y = d => Ht - d;                                                  // to model coordinates (y up)
@@ -250,7 +269,7 @@ const TagGeo = (() => {
       ...(topText ? textRings(fonts.bold, topText, cx, Y(topYd), capTop, maxW, tTop) : []),
       ...nfcIcon(cx, iconY, iconSize),
       ...(wordsText ? textRings(fonts.bold, wordsText, cx, Y(wordsYd), capWords, maxW, tBot) : []),
-      ...(nameText ? textRings(fonts[prof.nameFont], nameText, cx, Y(nameYd), capName, maxW, tName) : []),
+      ...nameLines.flatMap((l, i) => textRings(nameFont, l, cx, Y(nameYds[i]), nameCapUsed, maxW, tName)),
       ...(phone ? textRings(fonts.bold, phone, cx, Y(phoneYd), capPhone, maxW, tPhone) : []),
     ]);
 
@@ -329,7 +348,7 @@ const TagGeo = (() => {
 
     const textLines = [...tTop.lines, ...tBot.lines, ...tName.lines, ...tPhone.lines, ...tBack.lines];
     return { W, Ht, shells, raised, inlay, exportSingle, exportBody, exportColour, floor, anyInset, anyRaised, steps, slotLen,
-             pocketAt: [cx, iconY], iconSize, slotW, slotLen, holeAt: [holeX, holeY], qrBox: [cx - o.qrSize / 2, Y(qrTopD) - o.qrSize, cx + o.qrSize / 2, Y(qrTopD)], source, backInlay, hasBack: backD.length > 0, portrait: true, heights: Hn, prof, qr: qf, quiet, textLines, faceDown };
+             pocketAt: [cx, iconY], iconSize, slotW, slotLen, nameLines, holeAt: [holeX, holeY], qrBox: [cx - o.qrSize / 2, Y(qrTopD) - o.qrSize, cx + o.qrSize / 2, Y(qrTopD)], source, backInlay, hasBack: backD.length > 0, portrait: true, heights: Hn, prof, qr: qf, quiet, textLines, faceDown };
   }
 
   // ---- TPU straps -------------------------------------------------------------
